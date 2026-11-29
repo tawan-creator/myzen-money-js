@@ -1,4 +1,4 @@
-
+﻿
 import {
   initializeApp,
   getApps,
@@ -7,8 +7,9 @@ import {
 
 import {
   initializeAuth,
-  browserSessionPersistence,
+  browserLocalPersistence,
   onAuthStateChanged,
+  signOut,
   getAuth
 } from "https://www.gstatic.com/firebasejs/11.10.0/firebase-auth.js";
 
@@ -50,7 +51,7 @@ let auth;
 
 try {
   auth = initializeAuth(app, {
-    persistence: browserSessionPersistence
+    persistence: browserLocalPersistence
   });
 } catch (error) {
   if (error.code === "auth/already-initialized") {
@@ -169,6 +170,99 @@ if (typeof document !== "undefined") {
 }
 
 // ==========================================
+
+// ==========================================
+// MYZEN MONEY - 5 DAYS INACTIVITY AUTO LOGOUT
+// ==========================================
+const INACTIVITY_LIMIT = 5 * 24 * 60 * 60 * 1000;
+const ACTIVITY_PREFIX = "myzen_last_activity_";
+
+let trackedActivityUid = null;
+let lastActivityWrite = 0;
+let inactivityLogoutRunning = false;
+
+function activityKey(uid) {
+  return ACTIVITY_PREFIX + uid;
+}
+
+async function checkInactivity() {
+  const user = auth.currentUser;
+
+  if (!user || inactivityLogoutRunning) return;
+
+  const key = activityKey(user.uid);
+  const lastActivity = Number(localStorage.getItem(key));
+  const now = Date.now();
+
+  if (!Number.isFinite(lastActivity) || lastActivity <= 0) {
+    localStorage.setItem(key, String(now));
+    lastActivityWrite = now;
+    return;
+  }
+
+  if (now - lastActivity >= INACTIVITY_LIMIT) {
+    inactivityLogoutRunning = true;
+
+    try {
+      await signOut(auth);
+    } catch (error) {
+      console.error("Inactivity logout error:", error);
+    } finally {
+      inactivityLogoutRunning = false;
+    }
+  }
+}
+
+function recordUserActivity() {
+  const user = auth.currentUser;
+
+  if (!user || inactivityLogoutRunning) return;
+
+  const now = Date.now();
+  const key = activityKey(user.uid);
+  const lastActivity = Number(localStorage.getItem(key));
+
+  if (
+    Number.isFinite(lastActivity) &&
+    lastActivity > 0 &&
+    now - lastActivity >= INACTIVITY_LIMIT
+  ) {
+    checkInactivity();
+    return;
+  }
+
+  if (now - lastActivityWrite >= 60000) {
+    localStorage.setItem(key, String(now));
+    lastActivityWrite = now;
+  }
+}
+
+onAuthStateChanged(auth, (user) => {
+  if (!user) {
+    if (trackedActivityUid) {
+      localStorage.removeItem(activityKey(trackedActivityUid));
+    }
+
+    trackedActivityUid = null;
+    lastActivityWrite = 0;
+    return;
+  }
+
+  trackedActivityUid = user.uid;
+  lastActivityWrite = 0;
+  checkInactivity();
+});
+
+if (typeof window !== "undefined") {
+  ["pointerdown", "keydown", "touchstart", "scroll", "click"].forEach((eventName) => {
+    window.addEventListener(eventName, recordUserActivity, { passive: true });
+  });
+
+  document.addEventListener("visibilitychange", () => {
+    if (!document.hidden) checkInactivity();
+  });
+}
+
 // EXPORT
 // ==========================================
 
@@ -178,3 +272,5 @@ export {
   db,
   onAuthStateChanged
 };
+
+
