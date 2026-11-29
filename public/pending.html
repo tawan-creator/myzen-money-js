@@ -1,4 +1,4 @@
-
+﻿
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -313,6 +313,17 @@ button:disabled {
     </div>
 
     <div class="info-box">
+      <div class="info-title">24-Hour Review Period</div>
+      <p class="info-text">
+        Time remaining:
+        <strong id="approvalCountdown">Checking...</strong>
+      </p>
+      <p class="info-text">
+        After 24 hours, please continue waiting for Admin approval.
+      </p>
+    </div>
+
+    <div class="info-box">
       <div class="info-title">What happens next?</div>
       <p class="info-text">
         Our Admin team is reviewing your account.
@@ -325,6 +336,10 @@ button:disabled {
       Checking Account...
     </button>
 
+    <button id="approvedLogin" class="primary-btn" hidden>
+      Login to MYZEN MONEY
+    </button>
+
     <button id="pendingLogout" class="logout-btn">
       Logout
     </button>
@@ -332,7 +347,7 @@ button:disabled {
     <p id="pendingMessage" class="message"></p>
 
     <div class="footer">
-      MYZEN MONEY · YOUR MONEY, YOUR CONTROL
+      MYZEN MONEY ยท YOUR MONEY, YOUR CONTROL
     </div>
 
   </main>
@@ -343,41 +358,127 @@ import { auth, db } from "./js/firebase.js";
 
 import {
   onAuthStateChanged,
-  signOut
+  signOut,
+  reload
 } from "https://www.gstatic.com/firebasejs/11.10.0/firebase-auth.js";
 
 import {
   doc,
-  getDoc
+  getDoc,
+  onSnapshot
 } from "https://www.gstatic.com/firebasejs/11.10.0/firebase-firestore.js";
 
 let currentUser = null;
 let checking = false;
+let countdownTimer = null;
+let approvalRedirecting = false;
 
 const checkButton = document.getElementById("checkApproval");
+const approvedLogin = document.getElementById("approvedLogin");
 const logoutButton = document.getElementById("pendingLogout");
 const message = document.getElementById("pendingMessage");
+const countdown = document.getElementById("approvalCountdown");
 
-onAuthStateChanged(auth, async (user) => {
-  if (!user) {
-    window.location.href = "login.html";
+function startCountdown(createdAt) {
+  if (countdownTimer) clearInterval(countdownTimer);
+
+  if (!createdAt || typeof createdAt.toDate !== "function") {
+    countdown.textContent = "Waiting for registration time...";
     return;
   }
 
-  currentUser = user;
-  checkButton.disabled = false;
-  checkButton.textContent = "Check Approval Status";
+  const deadline = createdAt.toDate().getTime() + (24 * 60 * 60 * 1000);
+
+  function updateCountdown() {
+    const remaining = deadline - Date.now();
+
+    if (remaining <= 0) {
+      countdown.textContent = "24-hour period completed";
+      clearInterval(countdownTimer);
+      return;
+    }
+
+    const hours = Math.floor(remaining / 3600000);
+    const minutes = Math.floor((remaining % 3600000) / 60000);
+    const seconds = Math.floor((remaining % 60000) / 1000);
+
+    countdown.textContent =
+      String(hours).padStart(2, "0") + ":" +
+      String(minutes).padStart(2, "0") + ":" +
+      String(seconds).padStart(2, "0");
+  }
+
+  updateCountdown();
+  countdownTimer = setInterval(updateCountdown, 1000);
+}
+
+function handleProfile(profile) {
+  if (profile.status === "approved") {
+    approvalRedirecting = true;
+    message.textContent = "Congratulations! Your account has been approved. You can now log in.";
+    checkButton.hidden = true;
+    approvedLogin.hidden = false;
+    approvedLogin.disabled = false;
+    return;
+  }
+
+  if (profile.status !== "pending") {
+    message.textContent = "Account is not pending. Please log in again.";
+    setTimeout(() => {
+      window.location.replace("login.html");
+    }, 1500);
+    return;
+  }
+
+  startCountdown(profile.createdAt);
+  message.textContent = "Your account is waiting for Admin approval.";
+}
+
+onAuthStateChanged(auth, async (user) => {
+  if (!user) {
+    window.location.replace("login.html");
+    return;
+  }
+
+  try {
+    await reload(user);
+
+    if (!user.emailVerified) {
+      await signOut(auth);
+      window.location.replace("login.html");
+      return;
+    }
+
+    currentUser = user;
+    checkButton.disabled = false;
+    checkButton.textContent = "Check Approval Status";
+
+    const userRef = doc(db, "users", user.uid);
+
+    onSnapshot(userRef, (snapshot) => {
+      if (!snapshot.exists()) {
+        message.textContent = "Account profile not found.";
+        return;
+      }
+
+      handleProfile(snapshot.data());
+    }, (error) => {
+      console.error("APPROVAL LISTENER:", error);
+      message.textContent = "Unable to monitor approval status.";
+    });
+
+  } catch (error) {
+    console.error("PENDING AUTH ERROR:", error);
+    message.textContent = "Unable to verify your account. Please log in again.";
+  }
 });
 
 checkButton.onclick = async () => {
-  if (!currentUser || checking) return;
+  if (!currentUser || checking || approvalRedirecting) return;
 
   checking = true;
   checkButton.disabled = true;
-  checkButton.innerHTML =
-    '<span class="spinner"></span>Checking Status...';
-
-  message.textContent = "";
+  checkButton.textContent = "Checking...";
 
   try {
     const snapshot = await getDoc(
@@ -386,29 +487,29 @@ checkButton.onclick = async () => {
 
     if (!snapshot.exists()) {
       message.textContent = "Account profile not found.";
-      return;
+    } else {
+      handleProfile(snapshot.data());
+
+      if (snapshot.data().status === "pending") {
+        message.textContent = "Your account is still waiting for Admin approval.";
+      }
     }
-
-    const profile = snapshot.data();
-
-    if (profile.status === "approved") {
-      message.textContent = "Account approved! Redirecting...";
-      window.location.href = "dashboard.html";
-      return;
-    }
-
-    message.textContent =
-      "Your account is still pending Admin approval.";
 
   } catch (error) {
     console.error("APPROVAL CHECK:", error);
-    message.textContent =
-      "Unable to check approval status. Please try again.";
+    message.textContent = "Unable to check approval status. Please try again.";
   } finally {
     checking = false;
-    checkButton.disabled = !currentUser;
-    checkButton.textContent = "Check Approval Status";
+
+    if (!approvalRedirecting) {
+      checkButton.disabled = !currentUser;
+      checkButton.textContent = "Check Approval Status";
+    }
   }
+};
+
+approvedLogin.onclick = () => {
+  window.location.replace("login.html");
 };
 
 logoutButton.onclick = async () => {
@@ -416,8 +517,9 @@ logoutButton.onclick = async () => {
   logoutButton.textContent = "Logging out...";
 
   try {
+    if (countdownTimer) clearInterval(countdownTimer);
     await signOut(auth);
-    window.location.href = "login.html";
+    window.location.replace("login.html");
   } catch (error) {
     console.error("LOGOUT ERROR:", error);
     message.textContent = "Unable to logout. Please try again.";
@@ -426,5 +528,8 @@ logoutButton.onclick = async () => {
   }
 };
 </script>
+<script src="js/language.js?v=20261127-global"></script>
 </body>
 </html>
+
+

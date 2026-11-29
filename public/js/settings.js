@@ -311,6 +311,8 @@ function changeLanguage() {
   localStorage.setItem("myzen_language", currentLanguage);
 
   applyLanguage();
+  window.dispatchEvent(new Event("myzen-language-change"));
+  window.applyMyZenLanguage?.();
 
   showMessage(t("languageSaved"), "success");
 }
@@ -409,6 +411,7 @@ els.depositSlipToggle.checked = savedSettings.showDepositSlips;
 
 applyTheme(savedSettings.theme);
 applyLanguage();
+window.applyMyZenLanguage?.();
 
 // Authentication
 onAuthStateChanged(auth, (user) => {

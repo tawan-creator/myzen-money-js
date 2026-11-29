@@ -80,64 +80,64 @@ const translations = {
 
   my: {
     "Loading...": "ဖွင့်နေသည်...",
-    "Loading account...": "အကောင့်ဖွင့်နေသည်...",
+    "Loading account...": "အကောင့်အချက်အလက်ကို ဖွင့်နေသည်...",
     "Account profile not found": "အကောင့်အချက်အလက် မတွေ့ပါ",
     "Your account profile does not exist in Firestore.": "Firestore တွင် သင့်အကောင့်အချက်အလက် မရှိပါ။",
     "Not added": "မထည့်ရသေးပါ",
     "Account Approved": "အကောင့် အတည်ပြုပြီး",
-    "Waiting for Admin Approval": "Admin အတည်ပြုချက် စောင့်ဆိုင်းနေသည်",
+    "Waiting for Admin Approval": "Admin ၏ အတည်ပြုချက်ကို စောင့်ဆိုင်းနေသည်",
     "Your account is active. Welcome to MYZEN MONEY.": "သင့်အကောင့် အသုံးပြုနိုင်ပါပြီ။ MYZEN MONEY မှ ကြိုဆိုပါတယ်။",
-    "Your account is pending. Please wait for Admin approval.": "သင့်အကောင့်သည် စောင့်ဆိုင်းဆဲဖြစ်သည်။ Admin အတည်ပြုချက်ကို စောင့်ပေးပါ။",
-    "Unable to load account": "အကောင့်ဖွင့်၍ မရပါ",
-    "Logout Error: ": "Logout ပြုလုပ်ရာတွင် အမှားဖြစ်သည်: ",
+    "Your account is pending. Please wait for Admin approval.": "သင့်အကောင့်သည် စောင့်ဆိုင်းဆဲဖြစ်သည်။ Admin ၏ အတည်ပြုချက်ကို စောင့်ပေးပါ။",
+    "Unable to load account": "အကောင့်အချက်အလက်ကို ဖွင့်၍ မရပါ",
+    "Logout Error: ": "အကောင့်မှ ထွက်ရာတွင် အမှားဖြစ်သည်: ",
     "Welcome, ": "မင်္ဂလာပါ၊ ",
     "No transactions yet": "ငွေလွှဲမှတ်တမ်း မရှိသေးပါ",
-    "Your wallet activities will appear here.": "သင့် Wallet လုပ်ဆောင်ချက်များ ဒီမှာ ပေါ်လာပါမယ်။",
-    "Loading activity...": "ငွေလွှဲမှတ်တမ်း ဖွင့်နေသည်...",
-    "Unable to load activity": "မှတ်တမ်းဖွင့်၍ မရပါ",
+    "Your wallet activities will appear here.": "သင့် Wallet ၏ လုပ်ဆောင်မှုမှတ်တမ်းများကို ဤနေရာတွင် ဖော်ပြပါမည်။",
+    "Loading activity...": "လုပ်ဆောင်မှုမှတ်တမ်းများ ဖွင့်နေသည်...",
+    "Unable to load activity": "လုပ်ဆောင်မှုမှတ်တမ်းများကို ဖွင့်၍ မရပါ",
     "Money Transfer": "ငွေလွှဲခြင်း",
     "Money Receive": "ငွေလက်ခံခြင်း",
     "Withdraw": "ငွေထုတ်ခြင်း",
-    "International Transfer": "နိုင်ငံတကာငွေလွှဲ",
+    "International Transfer": "နိုင်ငံတကာ ငွေလွှဲခြင်း",
     "Deposit": "ငွေသွင်းခြင်း",
-    "Activity Breakdown": "ငွေလုပ်ဆောင်ချက် ရာခိုင်နှုန်း",
-    "Total Activity": "စုစုပေါင်း လုပ်ဆောင်ချက်",
-    "Latest Transactions": "နောက်ဆုံး ငွေလွှဲမှတ်တမ်း",
-    "Complete": "ပြီးမြောက်",
-    "Reject": "ငြင်းပယ်",
+    "Activity Breakdown": "လုပ်ဆောင်မှု အမျိုးအစားခွဲခြားချက်",
+    "Total Activity": "စုစုပေါင်း လုပ်ဆောင်မှု",
+    "Latest Transactions": "နောက်ဆုံး ငွေလွှဲမှတ်တမ်းများ",
+    "Complete": "ပြီးဆုံး",
+    "Reject": "ပယ်ချ",
     "Pending": "စောင့်ဆိုင်းဆဲ",
     "Unknown": "မသိရှိပါ"
   },
 
   th: {
-    "Loading...": "กำลังโหลด...",
-    "Loading account...": "กำลังโหลดบัญชี...",
-    "Account profile not found": "ไม่พบข้อมูลบัญชี",
-    "Your account profile does not exist in Firestore.": "ไม่พบข้อมูลบัญชีของคุณใน Firestore",
-    "Not added": "ยังไม่ได้เพิ่ม",
-    "Account Approved": "บัญชีได้รับการอนุมัติแล้ว",
-    "Waiting for Admin Approval": "กำลังรอการอนุมัติจากผู้ดูแลระบบ",
-    "Your account is active. Welcome to MYZEN MONEY.": "บัญชีของคุณพร้อมใช้งานแล้ว ยินดีต้อนรับสู่ MYZEN MONEY",
-    "Your account is pending. Please wait for Admin approval.": "บัญชีของคุณกำลังรอการอนุมัติ โปรดรอผู้ดูแลระบบ",
-    "Unable to load account": "ไม่สามารถโหลดบัญชีได้",
-    "Logout Error: ": "เกิดข้อผิดพลาดในการออกจากระบบ: ",
-    "Welcome, ": "สวัสดี ",
-    "No transactions yet": "ยังไม่มีรายการธุรกรรม",
-    "Your wallet activities will appear here.": "กิจกรรมในกระเป๋าเงินของคุณจะแสดงที่นี่",
-    "Loading activity...": "กำลังโหลดรายการ...",
-    "Unable to load activity": "ไม่สามารถโหลดรายการได้",
-    "Money Transfer": "โอนเงิน",
-    "Money Receive": "รับเงิน",
-    "Withdraw": "ถอนเงิน",
-    "International Transfer": "โอนเงินระหว่างประเทศ",
-    "Deposit": "ฝากเงิน",
-    "Activity Breakdown": "สัดส่วนกิจกรรม",
-    "Total Activity": "กิจกรรมทั้งหมด",
-    "Latest Transactions": "รายการล่าสุด",
-    "Complete": "สำเร็จ",
-    "Reject": "ปฏิเสธ",
-    "Pending": "รอดำเนินการ",
-    "Unknown": "ไม่ทราบ"
+    "Loading...": "\u0e01\u0e33\u0e25\u0e31\u0e07\u0e42\u0e2b\u0e25\u0e14...",
+    "Loading account...": "\u0e01\u0e33\u0e25\u0e31\u0e07\u0e42\u0e2b\u0e25\u0e14\u0e1a\u0e31\u0e0d\u0e0a\u0e35...",
+    "Account profile not found": "\u0e44\u0e21\u0e48\u0e1e\u0e1a\u0e42\u0e1b\u0e23\u0e44\u0e1f\u0e25\u0e4c\u0e1a\u0e31\u0e0d\u0e0a\u0e35",
+    "Your account profile does not exist in Firestore.": "\u0e44\u0e21\u0e48\u0e1e\u0e1a\u0e1a\u0e31\u0e0d\u0e0a\u0e35\u0e02\u0e2d\u0e07\u0e04\u0e38\u0e13\u0e43\u0e19 Firestore",
+    "Not added": "\u0e22\u0e31\u0e07\u0e44\u0e21\u0e48\u0e44\u0e14\u0e49\u0e40\u0e1e\u0e34\u0e48\u0e21",
+    "Account Approved": "\u0e1a\u0e31\u0e0d\u0e0a\u0e35\u0e44\u0e14\u0e49\u0e23\u0e31\u0e1a\u0e01\u0e32\u0e23\u0e2d\u0e19\u0e38\u0e21\u0e31\u0e15\u0e34\u0e41\u0e25\u0e49\u0e27",
+    "Waiting for Admin Approval": "\u0e01\u0e33\u0e25\u0e31\u0e07\u0e23\u0e2d\u0e1c\u0e39\u0e49\u0e14\u0e39\u0e41\u0e25\u0e23\u0e30\u0e1a\u0e1a\u0e2d\u0e19\u0e38\u0e21\u0e31\u0e15\u0e34",
+    "Your account is active. Welcome to MYZEN MONEY.": "\u0e1a\u0e31\u0e0d\u0e0a\u0e35\u0e02\u0e2d\u0e07\u0e04\u0e38\u0e13\u0e43\u0e0a\u0e49\u0e07\u0e32\u0e19\u0e44\u0e14\u0e49\u0e41\u0e25\u0e49\u0e27 \u0e22\u0e34\u0e19\u0e14\u0e35\u0e15\u0e49\u0e2d\u0e19\u0e23\u0e31\u0e1a\u0e2a\u0e39\u0e48 MYZEN MONEY",
+    "Your account is pending. Please wait for Admin approval.": "\u0e1a\u0e31\u0e0d\u0e0a\u0e35\u0e02\u0e2d\u0e07\u0e04\u0e38\u0e13\u0e2d\u0e22\u0e39\u0e48\u0e23\u0e30\u0e2b\u0e27\u0e48\u0e32\u0e07\u0e23\u0e2d\u0e01\u0e32\u0e23\u0e2d\u0e19\u0e38\u0e21\u0e31\u0e15\u0e34 \u0e42\u0e1b\u0e23\u0e14\u0e23\u0e2d\u0e1c\u0e39\u0e49\u0e14\u0e39\u0e41\u0e25\u0e23\u0e30\u0e1a\u0e1a\u0e2d\u0e19\u0e38\u0e21\u0e31\u0e15\u0e34",
+    "Unable to load account": "\u0e44\u0e21\u0e48\u0e2a\u0e32\u0e21\u0e32\u0e23\u0e16\u0e42\u0e2b\u0e25\u0e14\u0e1a\u0e31\u0e0d\u0e0a\u0e35\u0e44\u0e14\u0e49",
+    "Logout Error: ": "\u0e40\u0e01\u0e34\u0e14\u0e02\u0e49\u0e2d\u0e1c\u0e34\u0e14\u0e1e\u0e25\u0e32\u0e14\u0e43\u0e19\u0e01\u0e32\u0e23\u0e2d\u0e2d\u0e01\u0e08\u0e32\u0e01\u0e23\u0e30\u0e1a\u0e1a: ",
+    "Welcome, ": "\u0e22\u0e34\u0e19\u0e14\u0e35\u0e15\u0e49\u0e2d\u0e19\u0e23\u0e31\u0e1a, ",
+    "No transactions yet": "\u0e22\u0e31\u0e07\u0e44\u0e21\u0e48\u0e21\u0e35\u0e23\u0e32\u0e22\u0e01\u0e32\u0e23\u0e18\u0e38\u0e23\u0e01\u0e23\u0e23\u0e21",
+    "Your wallet activities will appear here.": "\u0e01\u0e34\u0e08\u0e01\u0e23\u0e23\u0e21\u0e43\u0e19\u0e01\u0e23\u0e30\u0e40\u0e1b\u0e4b\u0e32\u0e40\u0e07\u0e34\u0e19\u0e02\u0e2d\u0e07\u0e04\u0e38\u0e13\u0e08\u0e30\u0e41\u0e2a\u0e14\u0e07\u0e17\u0e35\u0e48\u0e19\u0e35\u0e48",
+    "Loading activity...": "\u0e01\u0e33\u0e25\u0e31\u0e07\u0e42\u0e2b\u0e25\u0e14\u0e01\u0e34\u0e08\u0e01\u0e23\u0e23\u0e21...",
+    "Unable to load activity": "\u0e44\u0e21\u0e48\u0e2a\u0e32\u0e21\u0e32\u0e23\u0e16\u0e42\u0e2b\u0e25\u0e14\u0e01\u0e34\u0e08\u0e01\u0e23\u0e23\u0e21\u0e44\u0e14\u0e49",
+    "Money Transfer": "\u0e42\u0e2d\u0e19\u0e40\u0e07\u0e34\u0e19",
+    "Money Receive": "\u0e23\u0e31\u0e1a\u0e40\u0e07\u0e34\u0e19",
+    "Withdraw": "\u0e16\u0e2d\u0e19\u0e40\u0e07\u0e34\u0e19",
+    "International Transfer": "\u0e42\u0e2d\u0e19\u0e40\u0e07\u0e34\u0e19\u0e23\u0e30\u0e2b\u0e27\u0e48\u0e32\u0e07\u0e1b\u0e23\u0e30\u0e40\u0e17\u0e28",
+    "Deposit": "\u0e1d\u0e32\u0e01\u0e40\u0e07\u0e34\u0e19",
+    "Activity Breakdown": "\u0e2a\u0e23\u0e38\u0e1b\u0e01\u0e34\u0e08\u0e01\u0e23\u0e23\u0e21",
+    "Total Activity": "\u0e01\u0e34\u0e08\u0e01\u0e23\u0e23\u0e21\u0e17\u0e31\u0e49\u0e07\u0e2b\u0e21\u0e14",
+    "Latest Transactions": "\u0e23\u0e32\u0e22\u0e01\u0e32\u0e23\u0e18\u0e38\u0e23\u0e01\u0e23\u0e23\u0e21\u0e25\u0e48\u0e32\u0e2a\u0e38\u0e14",
+    "Complete": "\u0e2a\u0e33\u0e40\u0e23\u0e47\u0e08",
+    "Reject": "\u0e1b\u0e0f\u0e34\u0e40\u0e2a\u0e18",
+    "Pending": "\u0e23\u0e2d\u0e14\u0e33\u0e40\u0e19\u0e34\u0e19\u0e01\u0e32\u0e23",
+    "Unknown": "\u0e44\u0e21\u0e48\u0e17\u0e23\u0e32\u0e1a"
   }
 };
 
@@ -146,7 +146,50 @@ function t(key) {
   return translations[language]?.[key] ?? translations.en[key] ?? key;
 }
 
+function applyStaticTranslations() {
+  if (getLanguage() !== "my") return;
+
+  const map = {
+    ".dashboard-tagline": "\u101e\u1004\u1037\u103a\u101b\u1032\u1037 \u1012\u1005\u103a\u1002\u103b\u1005\u103a\u1010\u101a\u103a \u1015\u102d\u102f\u1000\u103a\u1006\u1036\u1021\u102d\u1010\u103a",
+    ".balance-card h2": "\u1015\u102d\u102f\u1000\u103a\u1006\u1036\u1021\u102d\u1010\u103a \u101c\u1000\u103a\u1000\u103b\u1014\u103a\u1004\u103d\u1031 \u1005\u102f\u1005\u102f\u1015\u1031\u102b\u1004\u103a\u1038",
+    ".dashboard-container > section:nth-of-type(2) .section-heading h2": "\u1021\u1019\u103c\u1014\u103a\u101c\u102f\u1015\u103a\u1006\u1031\u102c\u1004\u103a\u101b\u1014\u103a",
+    ".dashboard-container > section:nth-of-type(2) .section-heading p": "\u101e\u1004\u1037\u103a\u1015\u102d\u102f\u1000\u103a\u1006\u1036\u1021\u102d\u1010\u103a\u1000\u102d\u102f \u1005\u102e\u1019\u1036\u1001\u1014\u1037\u103a\u1001\u103d\u1032\u1015\u102b",
+    ".quick-actions .quick-action:nth-child(1) > span:nth-child(2)": "\u1014\u102d\u102f\u1004\u103a\u1004\u1036\u1010\u1000\u102c \u1004\u103d\u1031\u101c\u103d\u103e\u1032\u1001\u103c\u1004\u103a\u1038",
+    ".quick-actions .quick-action:nth-child(2) > span:nth-child(2)": "\u1004\u103d\u1031\u101e\u103d\u1004\u103a\u1038\u1001\u103c\u1004\u103a\u1038",
+    ".quick-actions .quick-action:nth-child(3) > span:nth-child(2)": "QR \u1000\u102f\u1012\u103a \u1005\u1000\u1004\u103a\u1016\u1010\u103a\u1001\u103c\u1004\u103a\u1038",
+    ".quick-actions .quick-action:nth-child(4) > span:nth-child(2)": "\u1004\u103d\u1031\u101c\u1000\u103a\u1001\u1036\u1001\u103c\u1004\u103a\u1038",
+    ".dashboard-container > section:nth-of-type(3) .section-heading h2": "\u1004\u103d\u1031\u1000\u103c\u1031\u1038\u101d\u1014\u103a\u1006\u1031\u102c\u1004\u103a\u1019\u103e\u102f\u1019\u103b\u102c\u1038",
+    ".dashboard-container > section:nth-of-type(3) .section-heading p": "MYZEN MONEY \u101d\u1014\u103a\u1006\u1031\u102c\u1004\u103a\u1019\u103e\u102f\u1019\u103b\u102c\u1038\u1000\u102d\u102f \u101c\u1031\u1037\u101c\u102c\u1015\u102b",
+    ".service-grid .menu-item:nth-child(1) > span:nth-child(2)": "\u1004\u103d\u1031\u101e\u103d\u1004\u103a\u1038\u1001\u103c\u1004\u103a\u1038",
+    ".service-grid .menu-item:nth-child(2) > span:nth-child(2)": "\u1004\u103d\u1031\u101c\u1000\u103a\u1001\u1036\u1001\u103c\u1004\u103a\u1038",
+    ".service-grid .menu-item:nth-child(3) > span:nth-child(2)": "QR \u1000\u102f\u1012\u103a \u1005\u1000\u1004\u103a\u1016\u1010\u103a\u1001\u103c\u1004\u103a\u1038",
+    ".service-grid .menu-item:nth-child(4) > span:nth-child(2)": "\u1014\u102d\u102f\u1004\u103a\u1004\u1036\u1010\u1000\u102c \u1004\u103d\u1031\u101c\u103d\u103e\u1032\u1001\u103c\u1004\u103a\u1038",
+    ".service-grid .menu-item:nth-child(5) > span:nth-child(2)": "\u1019\u103e\u1010\u103a\u1010\u1019\u103a\u1038",
+    ".service-grid .menu-item:nth-child(6) > span:nth-child(2)": "\u1006\u1000\u103a\u1010\u1004\u103a\u1019\u103b\u102c\u1038",
+    ".overview-heading h2": "\u1015\u102d\u102f\u1000\u103a\u1006\u1036\u1021\u102d\u1010\u103a \u1021\u1014\u103e\u1005\u103a\u1001\u103b\u102f\u1015\u103a",
+    ".overview-heading p": "\u101e\u1004\u1037\u103a MYZEN MONEY \u1021\u1000\u1031\u102c\u1004\u1037\u103a \u101c\u102f\u1015\u103a\u1006\u1031\u102c\u1004\u103a\u1019\u103e\u102f\u1019\u103b\u102c\u1038",
+    ".overview-wallet-label": "MYZEN MONEY \u1015\u102d\u102f\u1000\u103a\u1006\u1036\u1021\u102d\u1010\u103a",
+    ".overview-wallet-title": "\u101e\u1004\u1037\u103a\u1015\u102d\u102f\u1000\u103a\u1006\u1036\u1021\u102d\u1010\u103a",
+    ".overview-wallet-subtitle": "\u101c\u102f\u1036\u1001\u103c\u102f\u1036\u1005\u102d\u1010\u103a\u1001\u103b\u101b\u101e\u1031\u102c \u1012\u1005\u103a\u1002\u103b\u1005\u103a\u1010\u101a\u103a \u1015\u102d\u102f\u1000\u103a\u1006\u1036\u1021\u102d\u1010\u103a",
+    ".overview-wallet-footer span:first-child": "\u1015\u102d\u102f\u1000\u103a\u1006\u1036\u1021\u102d\u1010\u103a \u1021\u1000\u1031\u102c\u1004\u1037\u103a",
+    ".activity-panel-heading h3": "\u1014\u1031\u102c\u1000\u103a\u1006\u102f\u1036\u1038 \u101c\u102f\u1015\u103a\u1006\u1031\u102c\u1004\u103a\u1019\u103e\u102f\u1019\u103b\u102c\u1038",
+    ".activity-label": "\u101c\u102f\u1015\u103a\u1006\u1031\u102c\u1004\u103a\u1019\u103e\u102f",
+    "#recentTransactions .empty-transactions h3": "\u101c\u102f\u1015\u103a\u1006\u1031\u102c\u1004\u103a\u1019\u103e\u102f\u1019\u103e\u1010\u103a\u1010\u1019\u103a\u1038\u1019\u103b\u102c\u1038 \u1016\u103d\u1004\u1037\u103a\u1014\u1031\u101e\u100a\u103a...",
+    "#recentTransactions .empty-transactions p": "\u101e\u1004\u1037\u103a\u1004\u103d\u1031\u101c\u103d\u103e\u1032\u1019\u103e\u1010\u103a\u1010\u1019\u103a\u1038\u1019\u103b\u102c\u1038\u1000\u102d\u102f \u1016\u103d\u1004\u1037\u103a\u1014\u1031\u1015\u102b\u101e\u100a\u103a\u104b \u1001\u100f\u1005\u1031\u102c\u1004\u1037\u103a\u1015\u1031\u1038\u1015\u102b\u104b",
+    ".dashboard-footer div:nth-of-type(1)": "\u101e\u1004\u1037\u103a\u101b\u1032\u1037 \u1012\u1005\u103a\u1002\u103b\u1005\u103a\u1010\u101a\u103a \u1015\u102d\u102f\u1000\u103a\u1006\u1036\u1021\u102d\u1010\u103a",
+    ".dashboard-footer div:nth-of-type(2)": "\u101b\u102d\u102f\u1038\u101b\u103e\u1004\u103a\u1038\u104b \u101c\u102f\u1036\u1001\u103c\u102f\u1036\u104b \u1021\u1006\u1004\u103a\u1015\u103c\u1031\u104b",
+    ".dashboard-footer div:nth-of-type(3)": "\u00a9 2026 MYZEN MONEY. \u1019\u1030\u1015\u102d\u102f\u1004\u103a\u1001\u103d\u1004\u1037\u103a\u1021\u102c\u1038\u101c\u102f\u1036\u1038 \u101c\u1000\u103a\u101d\u101a\u103a\u101b\u103e\u102d\u101e\u100a\u103a\u104b",
+    "#logoutBtn": "\u1021\u1000\u1031\u102c\u1004\u1037\u103a\u1019\u103e \u1011\u103d\u1000\u103a\u101b\u1014\u103a"
+  };
+
+  Object.entries(map).forEach(([selector, value]) => {
+    const element = document.querySelector(selector);
+    if (element) element.textContent = value;
+  });
+}
+
 applyTheme();
+applyStaticTranslations();
 
 // ==========================================
 // HTML HELPERS
@@ -182,7 +225,7 @@ function formatAmount(amount, currency = "MMK") {
   const number = Math.abs(Number(amount) || 0);
 
   if (currency === "THB") {
-    return "฿ " + number.toLocaleString("en-US", {
+    return "\u0E3F " + number.toLocaleString("en-US", {
       minimumFractionDigits: 2,
       maximumFractionDigits: 2
     });
@@ -309,19 +352,19 @@ function getCategoryInfo(category) {
   const info = {
     transfer: {
       title: "Money Transfer",
-      icon: "↗"
+      icon: "\u21C4"
     },
     receive: {
       title: "Money Receive",
-      icon: "↓"
+      icon: "\u2193"
     },
     withdraw: {
       title: "Withdraw",
-      icon: "⇧"
+      icon: "\u2191"
     },
     international: {
       title: "International Transfer",
-      icon: "⇄"
+      icon: "\u{1F310}"
     },
     deposit: {
       title: "Deposit",
@@ -331,7 +374,7 @@ function getCategoryInfo(category) {
 
   return info[category] || {
     title: "Unknown",
-    icon: "↔"
+    icon: "\u2022"
   };
 }
 
@@ -419,7 +462,7 @@ function renderActivity(transactions) {
   if (!Array.isArray(transactions) || transactions.length === 0) {
     container.innerHTML = `
       <div class="empty-transactions">
-        <div class="empty-icon">↔</div>
+        <div class="empty-icon">โ”</div>
         <h3>${escapeHTML(t("No transactions yet"))}</h3>
         <p>${escapeHTML(t("Your wallet activities will appear here."))}</p>
       </div>
@@ -531,7 +574,7 @@ function renderActivity(transactions) {
       transaction._category === "receive" ||
       transaction._category === "deposit";
 
-    const sign = isIncoming ? "+" : "−";
+    const sign = isIncoming ? "+" : "\u2212";
 
     return `
       <div class="transaction-row">
@@ -545,7 +588,7 @@ function renderActivity(transactions) {
           </div>
 
           <div class="transaction-date">
-            ${escapeHTML(getTransactionDate(transaction) || "—")}
+            ${escapeHTML(getTransactionDate(transaction) || "\u2014")}
           </div>
         </div>
 
@@ -620,7 +663,7 @@ async function loadTransactions(user) {
 
   container.innerHTML = `
     <div class="empty-transactions">
-      <div class="empty-icon">↔</div>
+      <div class="empty-icon">โ”</div>
       <h3>${escapeHTML(t("Loading activity..."))}</h3>
     </div>
   `;
@@ -712,19 +755,30 @@ onAuthStateChanged(auth, (user) => {
 
       const data = snapshot.data();
 
+      const status = String(data.status || "").toLowerCase();
+
+      if (status !== "approved" || !user.emailVerified) {
+        window.location.replace(
+          status === "unverified" || status === "pending"
+            ? "pending.html"
+            : "login.html"
+        );
+        return;
+      }
+
       const name = data.name || user.displayName || "User";
       const country = data.country || "Myanmar";
       const currency =
         data.currency || (country === "Thailand" ? "THB" : "MMK");
 
       const balance = Number(data.balance || 0);
-      const status = String(data.status || "pending").toLowerCase();
+
 
       // Balance
       if (currency === "THB") {
         setText(
           "balance",
-          "฿ " + balance.toLocaleString("en-US", {
+          "\u0E3F " + balance.toLocaleString("en-US", {
             minimumFractionDigits: 2,
             maximumFractionDigits: 2
           })
@@ -808,3 +862,5 @@ if (logoutBtn) {
     }
   });
 }
+
+

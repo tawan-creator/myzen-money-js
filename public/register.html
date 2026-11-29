@@ -1,235 +1,275 @@
-
+﻿
 <!DOCTYPE html>
 <html lang="en">
 <head>
 <link rel="icon" type="image/png" href="/favicon.png?v=blue2">
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
 
-  
-  <script>
-    (() => {
-      try {
-        const saved = JSON.parse(localStorage.getItem("myzen_settings") || "{}");
-        const theme = saved.theme || localStorage.getItem("myzen_theme") || "light";
-        const valid = theme === "dark" ? "dark" : "light";
-        document.documentElement.dataset.theme = valid;
-        document.documentElement.style.colorScheme = valid;
-      } catch (error) {
-        document.documentElement.dataset.theme = "light";
-      }
-    })();
-  </script>
+<script>
+  (() => {
+    try {
+      const saved = JSON.parse(localStorage.getItem("myzen_settings") || "{}");
+      const theme = saved.theme || localStorage.getItem("myzen_theme") || "light";
+      const valid = theme === "dark" ? "dark" : "light";
+      document.documentElement.dataset.theme = valid;
+      document.documentElement.style.colorScheme = valid;
+    } catch (error) {
+      document.documentElement.dataset.theme = "light";
+    }
+  })();
+</script>
+
 <meta name="theme-color" content="#073b70">
-  <meta name="description" content="Create your MYZEN MONEY wallet account securely.">
+<meta name="description" content="Create your MYZEN MONEY wallet account securely.">
 
-  <title>MYZEN MONEY - Create Account</title>
+<title>MYZEN MONEY - Create Account</title>
 
-  <link rel="stylesheet" href="css/style.css">
+<link rel="stylesheet" href="css/style.css">
 
-  <style>
-    * {
-      box-sizing: border-box;
-    }
+<style>
+  * {
+    box-sizing: border-box;
+  }
 
+  body {
+    margin: 0;
+    min-height: 100vh;
+    font-family: Arial, sans-serif;
+    background:
+      radial-gradient(circle at top left, #d9f5ed, transparent 38%),
+      linear-gradient(135deg, #eef4ff, #f8fbff);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 35px 15px;
+    color: #17243b;
+  }
+
+  .auth-container {
+    width: 100%;
+    max-width: 490px;
+  }
+
+  .auth-card {
+    background: #ffffff;
+    padding: 36px;
+    border-radius: 24px;
+    box-shadow: 0 18px 55px rgba(22, 43, 76, 0.12);
+    border: 1px solid #e8eef6;
+  }
+
+  /* LANGUAGE SELECTOR */
+  .language-area {
+    display: flex;
+    justify-content: flex-end;
+    margin-bottom: 22px;
+  }
+
+  .language-select {
+    width: auto;
+    min-width: 155px;
+    height: 40px;
+    padding: 0 12px;
+    border: 1px solid #dce7ed;
+    border-radius: 10px;
+    background: #f8fbfd;
+    color: #087f75;
+    font-size: 13px;
+    font-weight: 700;
+    cursor: pointer;
+    outline: none;
+  }
+
+  .language-select:focus {
+    border-color: #087f75;
+    box-shadow: 0 0 0 3px rgba(8,127,117,.10);
+  }
+
+  .logo-area {
+    text-align: center;
+    margin-bottom: 25px;
+  }
+
+  .logo-icon {
+    width: 65px;
+    height: 65px;
+    margin: 0 auto 12px;
+    border-radius: 19px;
+    background: linear-gradient(135deg, #073b70, #087f75);
+    color: white;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 29px;
+    font-weight: bold;
+    box-shadow: 0 8px 20px rgba(7, 59, 112, .2);
+  }
+
+  .logo-area h1 {
+    margin: 0;
+    color: #073b70;
+    font-size: 27px;
+    letter-spacing: 1px;
+    font-weight: 800;
+  }
+
+  .welcome-subtitle {
+    color: #8190a5;
+    margin: 9px 0 0;
+    font-size: 14px;
+    line-height: 1.6;
+  }
+
+  .form-group {
+    margin-bottom: 17px;
+  }
+
+  label {
+    display: block;
+    margin-bottom: 8px;
+    font-size: 13px;
+    font-weight: 700;
+    color: #34445b;
+  }
+
+  input, .form-select {
+    width: 100%;
+    height: 49px;
+    padding: 0 14px;
+    border: 1px solid #dce4ee;
+    border-radius: 11px;
+    background: #f9fbfd;
+    font-size: 14px;
+    outline: none;
+    color: #26364d;
+    transition: .2s;
+  }
+
+  input:focus, .form-select:focus {
+    border-color: #087f75;
+    background: #ffffff;
+    box-shadow: 0 0 0 3px rgba(8, 127, 117, .10);
+  }
+
+  input::placeholder {
+    color: #a5b0bf;
+  }
+
+  .password-wrap {
+    position: relative;
+  }
+
+  .password-wrap input {
+    padding-right: 65px;
+  }
+
+  .toggle-password {
+    position: absolute;
+    right: 12px;
+    top: 50%;
+    transform: translateY(-50%);
+    border: 0;
+    background: transparent;
+    color: #087f75;
+    cursor: pointer;
+    font-size: 12px;
+    font-weight: bold;
+    padding: 8px;
+  }
+
+  .btn-block {
+    width: 100%;
+    height: 51px;
+    border: 0;
+    border-radius: 12px;
+    background: linear-gradient(135deg, #073b70, #087f75);
+    color: white;
+    font-size: 15px;
+    font-weight: 700;
+    cursor: pointer;
+    box-shadow: 0 8px 18px rgba(7, 80, 105, .18);
+    transition: .2s;
+  }
+
+  .btn-block:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 11px 22px rgba(7, 80, 105, .24);
+  }
+
+  .btn-block:disabled {
+    opacity: .65;
+    cursor: not-allowed;
+    transform: none;
+  }
+
+  #registerMessage {
+    font-size: 13px;
+    line-height: 1.7;
+    text-align: center;
+    margin: 15px 0 0;
+    overflow-wrap: anywhere;
+  }
+
+  .login-link {
+    text-align: center;
+    margin: 23px 0 0;
+    font-size: 13px;
+    color: #7b8798;
+  }
+
+  .login-link a {
+    color: #087f75;
+    text-decoration: none;
+    font-weight: 700;
+  }
+
+  .login-link a:hover {
+    text-decoration: underline;
+  }
+
+  .footer-note {
+    text-align: center;
+    color: #a0aaba;
+    font-size: 11px;
+    margin-top: 22px;
+  }
+
+  @media(max-width: 480px) {
     body {
-      margin: 0;
-      min-height: 100vh;
-      font-family: Arial, sans-serif;
-      background:
-        radial-gradient(circle at top left, #d9f5ed, transparent 38%),
-        linear-gradient(135deg, #eef4ff, #f8fbff);
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      padding: 35px 15px;
-      color: #17243b;
-    }
-
-    .auth-container {
-      width: 100%;
-      max-width: 490px;
+      padding: 18px 12px;
     }
 
     .auth-card {
-      background: #ffffff;
-      padding: 36px;
-      border-radius: 24px;
-      box-shadow: 0 18px 55px rgba(22, 43, 76, 0.12);
-      border: 1px solid #e8eef6;
-    }
-
-    .logo-area {
-      text-align: center;
-      margin-bottom: 25px;
-    }
-
-    .logo-icon {
-      width: 65px;
-      height: 65px;
-      margin: 0 auto 12px;
+      padding: 25px 20px;
       border-radius: 19px;
-      background: linear-gradient(135deg, #073b70, #087f75);
-      color: white;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      font-size: 29px;
-      font-weight: bold;
-      box-shadow: 0 8px 20px rgba(7, 59, 112, .2);
     }
 
     .logo-area h1 {
-      margin: 0;
-      color: #073b70;
-      font-size: 27px;
-      letter-spacing: 1px;
-      font-weight: 800;
+      font-size: 24px;
     }
+  }
+</style>
 
-    .welcome-subtitle {
-      color: #8190a5;
-      margin: 9px 0 0;
-      font-size: 14px;
-      line-height: 1.6;
-    }
-
-    .form-group {
-      margin-bottom: 17px;
-    }
-
-    label {
-      display: block;
-      margin-bottom: 8px;
-      font-size: 13px;
-      font-weight: 700;
-      color: #34445b;
-    }
-
-    input, select {
-      width: 100%;
-      height: 49px;
-      padding: 0 14px;
-      border: 1px solid #dce4ee;
-      border-radius: 11px;
-      background: #f9fbfd;
-      font-size: 14px;
-      outline: none;
-      color: #26364d;
-      transition: .2s;
-    }
-
-    input:focus, select:focus {
-      border-color: #087f75;
-      background: #ffffff;
-      box-shadow: 0 0 0 3px rgba(8, 127, 117, .10);
-    }
-
-    input::placeholder {
-      color: #a5b0bf;
-    }
-
-    .password-wrap {
-      position: relative;
-    }
-
-    .password-wrap input {
-      padding-right: 65px;
-    }
-
-    .toggle-password {
-      position: absolute;
-      right: 12px;
-      top: 50%;
-      transform: translateY(-50%);
-      border: 0;
-      background: transparent;
-      color: #087f75;
-      cursor: pointer;
-      font-size: 12px;
-      font-weight: bold;
-      padding: 8px;
-    }
-
-    .btn-block {
-      width: 100%;
-      height: 51px;
-      border: 0;
-      border-radius: 12px;
-      background: linear-gradient(135deg, #073b70, #087f75);
-      color: white;
-      font-size: 15px;
-      font-weight: 700;
-      cursor: pointer;
-      box-shadow: 0 8px 18px rgba(7, 80, 105, .18);
-      transition: .2s;
-    }
-
-    .btn-block:hover {
-      transform: translateY(-2px);
-      box-shadow: 0 11px 22px rgba(7, 80, 105, .24);
-    }
-
-    .btn-block:disabled {
-      opacity: .65;
-      cursor: not-allowed;
-      transform: none;
-    }
-
-    #registerMessage {
-      font-size: 13px;
-      line-height: 1.7;
-      text-align: center;
-      margin: 15px 0 0;
-      overflow-wrap: anywhere;
-    }
-
-    .login-link {
-      text-align: center;
-      margin: 23px 0 0;
-      font-size: 13px;
-      color: #7b8798;
-    }
-
-    .login-link a {
-      color: #087f75;
-      text-decoration: none;
-      font-weight: 700;
-    }
-
-    .login-link a:hover {
-      text-decoration: underline;
-    }
-
-    .footer-note {
-      text-align: center;
-      color: #a0aaba;
-      font-size: 11px;
-      margin-top: 22px;
-    }
-
-    @media(max-width: 480px) {
-      body {
-        padding: 18px 12px;
-      }
-
-      .auth-card {
-        padding: 25px 20px;
-        border-radius: 19px;
-      }
-
-      .logo-area h1 {
-        font-size: 24px;
-      }
-    }
-  </style>
-  <link rel="stylesheet" href="css/theme.css?v=20261127">
+<link rel="stylesheet" href="css/theme.css?v=20261127">
 </head>
 
 <body>
 
 <div class="auth-container">
   <div class="auth-card">
+
+    <!-- LANGUAGE SELECTOR -->
+    <div class="language-area">
+      <select id="languageSelect"
+              class="language-select"
+              aria-label="Change Language"
+              data-no-translate>
+        <option value="en">&#127468;&#127463; English</option>
+        <option value="my">&#127474;&#127474; မြန်မာ</option>
+        <option value="th">&#127481;&#127469; ไทย</option>
+      </select>
+    </div>
 
     <div class="logo-area">
       <div class="logo-icon">M</div>
@@ -246,16 +286,15 @@
       <div class="form-group">
         <label for="country">Select Your Country</label>
 
-        <select id="country" required>
+        <select id="country" class="form-select" required>
           <option value="">Choose Country</option>
-          <option value="Thailand">🇹🇭 Thailand</option>
-          <option value="Myanmar">🇲🇲 Myanmar</option>
+          <option value="Thailand">&#127481;&#127469; Thailand</option>
+          <option value="Myanmar">&#127474;&#127474; Myanmar</option>
         </select>
       </div>
 
       <div class="form-group">
         <label for="name">Full Name</label>
-
         <input
           id="name"
           type="text"
@@ -268,7 +307,6 @@
 
       <div class="form-group">
         <label for="nrc">NRC Number (National ID)</label>
-
         <input
           id="nrc"
           type="text"
@@ -280,7 +318,6 @@
 
       <div class="form-group">
         <label for="phone">Phone Number</label>
-
         <input
           id="phone"
           type="tel"
@@ -292,7 +329,6 @@
 
       <div class="form-group">
         <label for="email">Email Address</label>
-
         <input
           id="email"
           type="email"
@@ -349,7 +385,7 @@
         id="registerBtn"
         class="btn-block"
       >
-        Create Account →
+        Create Account
       </button>
 
     </form>
@@ -366,7 +402,7 @@
     </p>
 
     <p class="footer-note">
-      MYZEN MONEY · Wallet Platform
+      MYZEN MONEY ยท Wallet Platform
     </p>
 
   </div>
@@ -388,11 +424,54 @@
   }
 </script>
 
-<!-- Correct Registration JavaScript -->
+<!-- LANGUAGE SELECTOR CONNECTION -->
+<script>
+  (() => {
+    const KEY = "myzen_language";
+    const selector = document.getElementById("languageSelect");
+
+    const validLanguages = ["en", "my", "th"];
+
+    function getLanguage() {
+      const saved = localStorage.getItem(KEY) || "en";
+      return validLanguages.includes(saved) ? saved : "en";
+    }
+
+    function syncLanguage() {
+      selector.value = getLanguage();
+    }
+
+    selector.value = getLanguage();
+
+    selector.addEventListener("change", () => {
+      const language = selector.value;
+
+      if (!validLanguages.includes(language)) return;
+
+      localStorage.setItem(KEY, language);
+      document.documentElement.lang = language;
+
+      if (typeof window.applyMyZenLanguage === "function") {
+        window.applyMyZenLanguage();
+      }
+
+      window.dispatchEvent(new Event("myzen-language-change"));
+    });
+
+    window.addEventListener("storage", (event) => {
+      if (event.key === KEY) syncLanguage();
+    });
+  })();
+</script>
+
+<!-- Registration JavaScript -->
 <script
   type="module"
-  src="js/register.js?v=20261125-4"
+  src="js/register.js?v=20261129-permission-diagnosis"
 ></script>
+
+<script src="js/language.js?v=20261129-register-language-fix"></script>
 
 </body>
 </html>
+

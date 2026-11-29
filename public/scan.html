@@ -8,22 +8,13 @@
   <script>
     (() => {
       try {
-        const saved = JSON.parse(
-          localStorage.getItem("myzen_settings") || "{}"
-        );
-
-        const theme =
-          saved.theme ||
-          localStorage.getItem("myzen_theme") ||
-          "dark";
-
+        const saved = JSON.parse(localStorage.getItem("myzen_settings") || "{}");
+        const theme = saved.theme || localStorage.getItem("myzen_theme") || "dark";
         const valid = theme === "light" ? "light" : "dark";
-
         document.documentElement.dataset.theme = valid;
         document.documentElement.style.colorScheme = valid;
       } catch (error) {
         document.documentElement.dataset.theme = "dark";
-        document.documentElement.style.colorScheme = "dark";
       }
     })();
   </script>
@@ -39,39 +30,15 @@
     }
 
     :root {
-      --scan-bg: #090909;
+      --scan-bg: #080808;
       --scan-card: #151515;
-      --scan-panel: #1d1a14;
-      --scan-input: #0d0d0d;
+      --scan-panel: #1c1a16;
+      --scan-input: #0c0c0c;
       --scan-gold: #d6ad55;
       --scan-gold-light: #f0d58e;
-      --scan-text: #f0e5ca;
-      --scan-muted: #b9aa87;
+      --scan-text: #ead9ad;
+      --scan-muted: #b6a77f;
       --scan-border: #514124;
-      --scan-status-bg: #282115;
-      --scan-status-text: #f0d58e;
-      --scan-notice-bg: #211d15;
-      --scan-danger-bg: #2b1715;
-      --scan-danger-text: #f0aaa0;
-      --scan-shadow: 0 12px 35px rgba(0,0,0,.35);
-    }
-
-    html[data-theme="light"] {
-      --scan-bg: #eee9dc;
-      --scan-card: #f8f4e9;
-      --scan-panel: #eee5d2;
-      --scan-input: #fffaf0;
-      --scan-gold: #987329;
-      --scan-gold-light: #79591d;
-      --scan-text: #282216;
-      --scan-muted: #71664f;
-      --scan-border: #d5c49b;
-      --scan-status-bg: #e9dfc8;
-      --scan-status-text: #70521c;
-      --scan-notice-bg: #eee5d2;
-      --scan-danger-bg: #f3e2dc;
-      --scan-danger-text: #913e32;
-      --scan-shadow: 0 12px 30px rgba(65,48,15,.08);
     }
 
     html,
@@ -85,11 +52,9 @@
       margin: 0;
       padding: 18px;
       font-family: Arial, sans-serif;
-      transition: background .25s, color .25s;
     }
 
     .container {
-      width: 100%;
       max-width: 550px;
       margin: 25px auto;
     }
@@ -100,7 +65,7 @@
       padding: 25px;
       border: 1px solid var(--scan-border);
       border-radius: 22px;
-      box-shadow: var(--scan-shadow);
+      box-shadow: 0 12px 35px rgba(0,0,0,.5);
     }
 
     h1,
@@ -121,6 +86,14 @@
     h3 {
       font-size: 17px;
       margin-top: 0;
+    }
+
+    p,
+    label,
+    span,
+    strong,
+    div {
+      color: inherit;
     }
 
     .subtitle {
@@ -156,17 +129,12 @@
       color: var(--scan-gold) !important;
     }
 
-    #accountCountry,
-    #accountCurrency {
-      color: var(--scan-text) !important;
-    }
-
     .gps-status {
       margin-top: 12px;
       padding: 12px;
-      background: var(--scan-status-bg) !important;
-      color: var(--scan-status-text) !important;
-      border: 1px solid var(--scan-border);
+      background: #282115 !important;
+      color: var(--scan-gold-light) !important;
+      border: 1px solid #705522;
       border-radius: 10px;
       font-size: 13px;
       line-height: 1.6;
@@ -181,29 +149,18 @@
       margin-top: 20px;
     }
 
-    /*
-      QR CAMERA:
-      Keep camera/video brightness unchanged.
-      QR scanning needs the original camera image.
-    */
-
     #reader {
       width: 100%;
       overflow: hidden;
       border-radius: 12px;
-      background: #ffffff !important;
+      background: #080808 !important;
       margin-top: 15px;
       border: 1px solid var(--scan-border);
-      color: #222 !important;
     }
 
     #reader video {
-      display: block;
-      width: 100%;
-      max-width: 100%;
       border-radius: 10px;
-      object-fit: cover;
-      filter: none !important;
+      max-width: 100%;
     }
 
     #reader canvas {
@@ -211,14 +168,12 @@
     }
 
     #reader__scan_region {
-      background: #ffffff !important;
-      color: #222 !important;
+      background: #080808 !important;
     }
 
     #reader__dashboard {
       background: var(--scan-card) !important;
       color: var(--scan-text) !important;
-      padding: 10px !important;
     }
 
     #reader__dashboard span,
@@ -229,7 +184,7 @@
     #reader button,
     #reader select {
       background: var(--scan-panel) !important;
-      color: var(--scan-gold) !important;
+      color: var(--scan-gold-light) !important;
       border: 1px solid var(--scan-gold) !important;
       border-radius: 8px !important;
       padding: 8px !important;
@@ -248,42 +203,34 @@
     }
 
     .primary {
-      background: linear-gradient(
-        120deg,
-        #e4c477,
-        #a77d2e
-      ) !important;
+      background: linear-gradient(120deg, #e4c477, #a77d2e) !important;
       color: #100d07 !important;
       border-color: #e1bd68 !important;
     }
 
     .primary:hover:not(:disabled) {
-      background: linear-gradient(
-        120deg,
-        #f2d995,
-        #c49a45
-      ) !important;
+      background: linear-gradient(120deg, #f2d995, #c49a45) !important;
       transform: translateY(-1px);
     }
 
     .secondary {
-      background: var(--scan-panel) !important;
-      color: var(--scan-gold) !important;
+      background: #211d15 !important;
+      color: var(--scan-gold-light) !important;
       border-color: var(--scan-gold) !important;
     }
 
     .secondary:hover:not(:disabled) {
-      filter: brightness(1.08);
+      background: #332817 !important;
     }
 
     .danger {
-      background: var(--scan-danger-bg) !important;
-      color: var(--scan-danger-text) !important;
+      background: #2b1715 !important;
+      color: #e9a49b !important;
       border-color: #a85c50 !important;
     }
 
     .danger:hover:not(:disabled) {
-      filter: brightness(1.08);
+      background: #401e1a !important;
     }
 
     .btn:disabled {
@@ -298,10 +245,6 @@
       color: var(--scan-text) !important;
       border: 1px solid var(--scan-border);
       border-radius: 15px;
-    }
-
-    .receive-code-lookup h3 {
-      color: var(--scan-gold) !important;
     }
 
     .receive-code-lookup p {
@@ -320,13 +263,12 @@
       text-align: center;
       letter-spacing: 7px;
       font-weight: bold;
-      color: var(--scan-gold) !important;
+      color: var(--scan-gold-light) !important;
       outline: none;
     }
 
     .receive-code-lookup input::placeholder {
-      color: var(--scan-muted) !important;
-      opacity: .7;
+      color: #776743 !important;
     }
 
     .divider {
@@ -336,7 +278,7 @@
     }
 
     .recipient-box {
-      background: var(--scan-panel) !important;
+      background: #201d15 !important;
       color: var(--scan-text) !important;
       border: 1px solid var(--scan-gold);
       padding: 18px;
@@ -377,8 +319,7 @@
 
     input::placeholder,
     textarea::placeholder {
-      color: var(--scan-muted) !important;
-      opacity: .8;
+      color: #887956 !important;
     }
 
     input:focus,
@@ -395,8 +336,8 @@
     #scanMessage {
       margin-top: 15px;
       padding: 12px;
-      background: var(--scan-status-bg) !important;
-      color: var(--scan-status-text) !important;
+      background: #211d15 !important;
+      color: var(--scan-gold-light) !important;
       border: 1px solid var(--scan-border);
       border-radius: 10px;
       line-height: 1.6;
@@ -405,7 +346,7 @@
     }
 
     .notice {
-      background: var(--scan-notice-bg) !important;
+      background: #211d15 !important;
       color: var(--scan-text) !important;
       border: 1px solid var(--scan-border);
       padding: 14px;

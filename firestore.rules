@@ -18,7 +18,9 @@ service cloud.firestore {
     }
 
     function approvedUser(uid) {
-      return exists(/databases/$(database)/documents/users/$(uid))
+      return signedIn()
+        && request.auth.token.email_verified == true
+        && exists(/databases/$(database)/documents/users/$(uid))
         && userProfile(uid).data.status == "approved"
         && userProfile(uid).data.country in ["Thailand", "Myanmar"];
     }
@@ -28,14 +30,25 @@ service cloud.firestore {
       allow create: if signedIn()
         && request.auth.uid == userId
         && request.resource.data.uid == userId
-        && request.resource.data.email == request.auth.token.email
-        && request.resource.data.status == "pending"
+        && request.resource.data.email is string
+        && request.resource.data.status == "unverified"
         && request.resource.data.balance == 0;
 
       allow read: if signedIn()
         && (request.auth.uid == userId || isAdmin());
 
-      allow update, delete: if isAdmin();
+      allow update: if isAdmin()
+        || (
+          signedIn()
+          && request.auth.uid == userId
+          && request.auth.token.email_verified == true
+          && resource.data.status == "unverified"
+          && request.resource.data.status == "pending"
+          && request.resource.data.diff(resource.data).affectedKeys()
+            .hasOnly(["status", "updatedAt"])
+        );
+
+      allow delete: if isAdmin();
     }
 
     // PRIVATE RECEIVE CODE MAPPING
@@ -208,3 +221,6 @@ service cloud.firestore {
     }
   }
 }
+
+
+

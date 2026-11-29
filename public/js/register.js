@@ -1,4 +1,4 @@
-
+﻿
 import { auth, db } from "./firebase.js";
 
 import {
@@ -6,13 +6,17 @@ import {
   signInWithEmailAndPassword,
   updateProfile,
   sendEmailVerification,
-  signOut
+  signOut,
+  reload,
+  getIdToken,
+  getIdTokenResult
 } from "https://www.gstatic.com/firebasejs/11.10.0/firebase-auth.js";
 
 import {
   doc,
   getDoc,
   setDoc,
+  updateDoc,
   serverTimestamp
 } from "https://www.gstatic.com/firebasejs/11.10.0/firebase-firestore.js";
 
@@ -67,7 +71,6 @@ if (form) {
     const password = passwordInput.value;
     const confirmPassword = confirmPasswordInput.value;
 
-    // Validation
     if (!["Thailand", "Myanmar"].includes(country)) {
       showMessage("Please select a valid country.");
       return;
@@ -107,12 +110,10 @@ if (form) {
     showMessage("Setting up your MYZEN MONEY account...", "success");
 
     let user = null;
-    let createdNewAccount = false;
+    let registrationStep = "Starting registration";
 
     try {
-      // ======================================
-      // 1. TRY TO CREATE NEW ACCOUNT
-      // ======================================
+      // 1. CREATE ACCOUNT OR RECOVER EXISTING ACCOUNT
 
       try {
         const credential = await createUserWithEmailAndPassword(
@@ -122,17 +123,11 @@ if (form) {
         );
 
         user = credential.user;
-        createdNewAccount = true;
 
       } catch (createError) {
-
         if (createError.code !== "auth/email-already-in-use") {
           throw createError;
         }
-
-        // ====================================
-        // 2. EXISTING ACCOUNT RECOVERY
-        // ====================================
 
         showMessage(
           "Existing account found. Checking your account...",
@@ -148,11 +143,12 @@ if (form) {
         user = credential.user;
       }
 
-      // ======================================
-      // 3. CHECK EXISTING FIRESTORE PROFILE
-      // ======================================
+      // 2. CHECK EXISTING PROFILE
 
       const userRef = doc(db, "users", user.uid);
+
+      registrationStep = "Checking existing profile (getDoc)";
+
       const profileSnapshot = await getDoc(userRef);
 
       if (profileSnapshot.exists()) {
@@ -167,9 +163,7 @@ if (form) {
         return;
       }
 
-      // ======================================
-      // 4. UPDATE DISPLAY NAME
-      // ======================================
+      // 3. UPDATE DISPLAY NAME
 
       if (!user.displayName) {
         await updateProfile(user, {
@@ -177,75 +171,95 @@ if (form) {
         });
       }
 
-      // ======================================
-      // 5. CREATE FIRESTORE PROFILE
-      // ======================================
+      // 4. CREATE PROFILE DATA
 
       const userProfile = {
         uid: user.uid,
         name: name,
-        email: email,
+        email: user.email,
         country: country,
         nrc: nrc,
         phone: phone,
-
         balance: 0,
-        status: "pending",
-
+        status: "unverified",
         createdAt: serverTimestamp(),
         updatedAt: serverTimestamp()
       };
 
+      // 5. FIREBASE AUTH DIAGNOSTIC
+
+      registrationStep = "Checking Firebase Auth Token";
+
+      const tokenResult = await getIdTokenResult(user, true);
+
+      console.log("MYZEN REGISTER DIAGNOSTIC", {
+        authUserExists: !!auth.currentUser,
+        currentUserMatches: auth.currentUser?.uid === user.uid,
+        profileUidMatches: userProfile.uid === user.uid,
+        documentIdMatches: userRef.id === user.uid,
+        emailIsString: typeof userProfile.email === "string",
+        statusIsCorrect: userProfile.status === "unverified",
+        balanceIsCorrect: userProfile.balance === 0,
+        tokenHasEmail: typeof tokenResult.claims.email === "string",
+        emailClaimMatches:
+          userProfile.email === tokenResult.claims.email,
+        emailVerified:
+          tokenResult.claims.email_verified === true
+      });
+
+      // 6. CREATE FIRESTORE PROFILE
+
+      registrationStep = "Creating user profile (setDoc)";
+
       await setDoc(userRef, userProfile);
 
-      // ======================================
-      // 6. SEND EMAIL VERIFICATION
-      // ======================================
+      // 7. EMAIL VERIFICATION
 
-      let verificationMessage = "";
+      if (user.emailVerified) {
+        await reload(user);
+        await getIdToken(user, true);
 
-      if (!user.emailVerified) {
-        try {
-          await sendEmailVerification(user);
+        registrationStep = "Updating profile status (updateDoc)";
 
-          verificationMessage =
-            " Verification email sent. Please check your inbox.";
-        } catch (verificationError) {
-          console.error(
-            "EMAIL VERIFICATION ERROR:",
-            verificationError
-          );
+        await updateDoc(userRef, {
+          status: "pending",
+          updatedAt: serverTimestamp()
+        });
 
-          verificationMessage =
-            " Please request email verification from Login.";
-        }
+        showMessage(
+          "Email verified. Your account is waiting for Admin approval.",
+          "success"
+        );
+
+        setTimeout(() => {
+          window.location.href = "pending.html";
+        }, 2000);
+
+      } else {
+        const actionCodeSettings = {
+          url: "https://www.myzenmoney.app/verify-email.html",
+          handleCodeInApp: true
+        };
+
+        await sendEmailVerification(user, actionCodeSettings);
+
+        showMessage(
+          "Verification email sent. Please check your Gmail and click the verification link. Keep this browser open.",
+          "success"
+        );
+
+        form.reset();
+        setLoading(true, "Verification Email Sent");
       }
-
-      // ======================================
-      // 7. SIGN OUT
-      // ======================================
-
-      await signOut(auth);
-
-      showMessage(
-        "Account setup successful! Status: PENDING ADMIN APPROVAL." +
-        verificationMessage,
-        "success"
-      );
-
-      form.reset();
-
-      setLoading(true, "Registration Successful");
-
-      setTimeout(() => {
-        window.location.href = "login.html";
-      }, 4000);
 
     } catch (error) {
       console.error("REGISTRATION / PROFILE ERROR:", error);
 
-      // Do not delete the Firebase Authentication account.
-      // The user can retry profile setup using the same account.
+      console.error("REGISTRATION ERROR DETAILS:", {
+        step: registrationStep,
+        code: error.code || "unknown",
+        message: error.message || "Unknown error"
+      });
 
       if (auth.currentUser) {
         try {
@@ -285,9 +299,12 @@ if (form) {
       };
 
       showMessage(
-        errors[error.code] ||
-        error.message ||
-        "Unable to complete account setup."
+        "Failed at: " +
+        registrationStep +
+        " | " +
+        (error.code || "unknown") +
+        " | " +
+        (errors[error.code] || error.message || "Unknown error")
       );
 
       setLoading(false);

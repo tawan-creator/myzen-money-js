@@ -23,22 +23,16 @@ const els = {
   paymentInfo: $("paymentInformation"),
   form: $("depositForm"),
   amount: $("depositAmount"),
-  transactionId: $("transactionId"),
   note: $("depositNote"),
   proof: $("proofFile"),
   preview: $("proofPreview"),
   submit: $("depositBtn"),
-  message: $("depositMessage"),
-  history: $("depositHistory")
+  message: $("depositMessage")
 };
 
 let currentUser = null;
 let currentMethods = [];
-let selectedProfile = null;
-let currentRates = {
-  thbToMmk: null,
-  mmkToThb: null
-};
+let previewUrl = null;
 
 function showMessage(message, type = "") {
   els.message.textContent = message;
@@ -52,18 +46,6 @@ function money(value, currency = "THB") {
     minimumFractionDigits: currency === "THB" ? 2 : 0,
     maximumFractionDigits: currency === "THB" ? 2 : 0
   }).format(number) + " " + currency;
-}
-
-function formatRate(value) {
-  const number = Number(value);
-
-  if (!Number.isFinite(number) || number <= 0) {
-    return "Not set";
-  }
-
-  return new Intl.NumberFormat("en-US", {
-    maximumFractionDigits: 6
-  }).format(number);
 }
 
 function escapeHTML(value) {
@@ -91,7 +73,10 @@ function safeImageUrl(value) {
 }
 
 async function getToken() {
-  if (!currentUser) throw new Error("Please sign in again.");
+  if (!currentUser) {
+    throw new Error("Please sign in again.");
+  }
+
   return currentUser.getIdToken();
 }
 
@@ -117,195 +102,128 @@ async function apiRequest(endpoint, options = {}) {
   }
 
   if (!response.ok || data.success === false) {
-    throw new Error(data.message || `Request failed (${response.status}).`);
+    throw new Error(
+      data.message || `Request failed (${response.status}).`
+    );
   }
 
   return data;
 }
 
+/* LOAD USER PROFILE */
+
 async function loadProfile() {
-  const snapshot = await getDoc(doc(db, "users", currentUser.uid));
+  const snapshot = await getDoc(
+    doc(db, "users", currentUser.uid)
+  );
 
   if (!snapshot.exists()) {
     throw new Error("Your user profile was not found.");
   }
 
-  selectedProfile = snapshot.data();
+  const profile = snapshot.data();
 
-  const country = selectedProfile.country ||
-    selectedProfile.accountCountry ||
-    selectedProfile.selectedCountry ||
+  const country = profile.country ||
+    profile.accountCountry ||
+    profile.selectedCountry ||
     "Thailand";
 
-  const currency = selectedProfile.currency ||
-    (String(country).toLowerCase().includes("myanmar") ? "MMK" : "THB");
+  const currency = profile.currency ||
+    (String(country).toLowerCase().includes("myanmar")
+      ? "MMK"
+      : "THB");
 
-  const balance = Number(selectedProfile.balance || 0);
+  const balance = Number(profile.balance || 0);
 
-  els.country.textContent = `${country} · ${currency}`;
+  els.country.textContent = `${country} - ${currency}`;
   els.balance.textContent = money(balance, currency);
-
-  return { country, currency, balance };
 }
 
-/* EXCHANGE RATES */
-
-async function loadExchangeRates() {
-  try {
-    const data = await apiRequest("/api/exchange-rates");
-
-    const rates = data.rates ||
-      data.exchangeRates ||
-      data;
-
-    currentRates = {
-      thbToMmk: rates.thbToMmk ?? null,
-      mmkToThb: rates.mmkToThb ?? null
-    };
-  } catch (error) {
-    console.warn("Exchange rates could not be loaded:", error.message);
-
-    currentRates = {
-      thbToMmk: null,
-      mmkToThb: null
-    };
-  }
-}
-
-function renderExchangeRates() {
-  return `
-    <div style="
-      margin-bottom:18px;
-      padding:15px;
-      border-radius:12px;
-      background:rgba(232,189,104,.08);
-      border:1px solid rgba(232,189,104,.2);
-    ">
-      <strong style="display:block;margin-bottom:10px;">
-        Exchange Rates
-      </strong>
-
-      <p style="margin:6px 0;">
-        <strong>1 THB =</strong>
-        ${escapeHTML(formatRate(currentRates.thbToMmk))}
-        MMK
-      </p>
-
-      <p style="margin:6px 0;">
-        <strong>1 MMK =</strong>
-        ${escapeHTML(formatRate(currentRates.mmkToThb))}
-        THB
-      </p>
-
-      <small style="opacity:.7;">
-        Rates are informational and do not automatically change your wallet balance.
-      </small>
-    </div>
-  `;
-}
-
-/* PAYMENT METHOD AND QR */
+/* PAYMENT INFORMATION - QR CODE */
 
 function renderPaymentInformation(method) {
-  const exchangeHTML = renderExchangeRates();
-
   if (!method) {
-    els.paymentInfo.innerHTML = `
-      ${exchangeHTML}
-      <p>Select a payment method to view payment instructions and QR code.</p>
-    `;
+    els.paymentInfo.textContent =
+      "Select a payment method to view QR code.";
     return;
   }
 
-  const accountNumber = method.accountNumber || "";
-  const accountName = method.accountName || "";
-  const bank = method.bank || "";
-  const instructions = method.instructions || "";
   const qrUrl = safeImageUrl(method.qrUrl);
 
+  if (!qrUrl) {
+    els.paymentInfo.textContent =
+      "QR code is not available for this payment method.";
+    return;
+  }
+
   els.paymentInfo.innerHTML = `
-    ${exchangeHTML}
+    <div style="
+      margin:10px 0;
+      padding:15px;
+      text-align:center;
+      background:#fff;
+      border-radius:12px;
+    ">
+      <img
+        id="paymentQrCode"
+        src="${escapeHTML(qrUrl)}"
+        alt="MYZEN MONEY Payment QR Code"
+        style="
+          display:block;
+          width:100%;
+          max-width:280px;
+          height:auto;
+          margin:auto;
+          object-fit:contain;
+        "
+      >
 
-    <p><strong>Payment Method:</strong> ${escapeHTML(method.name)}</p>
-
-    ${bank ? `
-      <p><strong>Bank / Provider:</strong> ${escapeHTML(bank)}</p>
-    ` : ""}
-
-    ${accountName ? `
-      <p><strong>Account Name:</strong> ${escapeHTML(accountName)}</p>
-    ` : ""}
-
-    ${accountNumber ? `
-      <p><strong>Account Number:</strong></p>
-      <div class="copy-row">
-        <span id="receivingAccountNumber">
-          ${escapeHTML(accountNumber)}
-        </span>
-        <button class="secondary" id="copyAccountNumber" type="button">
-          Copy
-        </button>
-      </div>
-    ` : ""}
-
-    ${qrUrl ? `
-      <div style="
-        margin:18px 0;
-        padding:15px;
-        text-align:center;
-        background:#fff;
-        border-radius:12px;
-      ">
-        <p style="color:#111;font-weight:800;margin:0 0 12px;">
-          Scan to Pay
-        </p>
-
-        <img
-          src="${escapeHTML(qrUrl)}"
-          alt="Payment QR Code"
-          loading="lazy"
-          style="
-            display:block;
-            width:100%;
-            max-width:280px;
-            height:auto;
-            margin:auto;
-            object-fit:contain;
-          "
-        >
-      </div>
-    ` : `
-      <p class="muted">
-        QR code is not available for this payment method.
-      </p>
-    `}
-
-    ${instructions ? `
-      <p>
-        <strong>Instructions:</strong><br>
-        ${escapeHTML(instructions).replace(/\n/g, "<br>")}
-      </p>
-    ` : ""}
+      <button
+        id="downloadQrCode"
+        class="primary"
+        type="button"
+        style="margin-top:15px;width:100%;"
+      >
+        DOWNLOAD QR CODE
+      </button>
+    </div>
   `;
 
-  const copyButton = $("copyAccountNumber");
+  const downloadButton = $("downloadQrCode");
 
-  if (copyButton) {
-    copyButton.addEventListener("click", async () => {
-      try {
-        await navigator.clipboard.writeText(accountNumber);
-        copyButton.textContent = "Copied";
-      } catch {
-        copyButton.textContent = "Copy failed";
-      }
-    });
-  }
+  /* DIRECT QR DOWNLOAD - WEB AND ANDROID WEBVIEW */
+
+  downloadButton.addEventListener("click", () => {
+    downloadButton.disabled = true;
+    downloadButton.textContent = "Preparing download...";
+
+    const link = document.createElement("a");
+
+    link.href = qrUrl;
+    link.download = "MYZEN-MONEY-QR.png";
+    link.rel = "noopener";
+
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+
+    downloadButton.textContent = "DOWNLOAD STARTED";
+
+    setTimeout(() => {
+      downloadButton.disabled = false;
+      downloadButton.textContent = "DOWNLOAD QR CODE";
+    }, 2500);
+  });
 }
+
+/* LOAD PAYMENT METHODS */
 
 async function loadPaymentMethods() {
   const data = await apiRequest("/api/deposit/methods");
 
-  currentMethods = Array.isArray(data.methods) ? data.methods : [];
+  currentMethods = Array.isArray(data.methods)
+    ? data.methods
+    : [];
 
   els.method.innerHTML =
     '<option value="">Select payment method</option>';
@@ -320,69 +238,15 @@ async function loadPaymentMethods() {
 
   for (const method of currentMethods) {
     const option = document.createElement("option");
+
     option.value = method.id;
     option.textContent = method.name;
+
     els.method.appendChild(option);
   }
 
   els.method.value = "";
   renderPaymentInformation(null);
-}
-
-/* DEPOSIT HISTORY */
-
-async function loadDepositHistory() {
-  els.history.textContent = "Loading deposit history...";
-
-  const data = await apiRequest("/api/deposits/my");
-  const deposits = Array.isArray(data.deposits) ? data.deposits : [];
-
-  if (!deposits.length) {
-    els.history.innerHTML =
-      '<div class="empty">No deposit requests yet.</div>';
-    return;
-  }
-
-  els.history.innerHTML = deposits.map((item) => {
-    const status = String(item.status || "pending").toLowerCase();
-    const currency = item.currency || "THB";
-    const date = formatDate(item.createdAt);
-
-    return `
-      <div class="history-item">
-        <div>
-          <strong>${escapeHTML(item.methodName || "Deposit")}</strong>
-          <div class="muted">
-            ${escapeHTML(item.transactionId || "")}
-          </div>
-          <span class="status ${escapeHTML(status)}">
-            ${escapeHTML(status)}
-          </span>
-          <div class="muted">${escapeHTML(date)}</div>
-        </div>
-
-        <strong>${escapeHTML(money(item.amount, currency))}</strong>
-      </div>
-    `;
-  }).join("");
-}
-
-function formatDate(value) {
-  if (!value) return "Date unavailable";
-
-  let date;
-
-  if (typeof value === "string" || typeof value === "number") {
-    date = new Date(value);
-  } else if (value.seconds) {
-    date = new Date(value.seconds * 1000);
-  } else {
-    return "Date unavailable";
-  }
-
-  if (Number.isNaN(date.getTime())) return "Date unavailable";
-
-  return date.toLocaleString();
 }
 
 /* PAYMENT METHOD SELECTION */
@@ -395,10 +259,15 @@ els.method.addEventListener("change", () => {
   renderPaymentInformation(method || null);
 });
 
-/* PAYMENT PROOF PREVIEW */
+/* SCREENSHOT PREVIEW */
 
 els.proof.addEventListener("change", () => {
   const file = els.proof.files?.[0];
+
+  if (previewUrl) {
+    URL.revokeObjectURL(previewUrl);
+    previewUrl = null;
+  }
 
   if (!file) {
     els.preview.removeAttribute("src");
@@ -415,19 +284,32 @@ els.proof.addEventListener("change", () => {
   if (!allowedTypes.includes(file.type)) {
     els.proof.value = "";
     els.preview.style.display = "none";
-    showMessage("Please choose a JPG, PNG, or WEBP image.", "error");
+
+    showMessage(
+      "Please choose a JPG, PNG, or WEBP image.",
+      "error"
+    );
+
     return;
   }
 
   if (file.size > 5 * 1024 * 1024) {
     els.proof.value = "";
     els.preview.style.display = "none";
-    showMessage("Image must be 5 MB or smaller.", "error");
+
+    showMessage(
+      "Image must be 5 MB or smaller.",
+      "error"
+    );
+
     return;
   }
 
-  els.preview.src = URL.createObjectURL(file);
+  previewUrl = URL.createObjectURL(file);
+
+  els.preview.src = previewUrl;
   els.preview.style.display = "block";
+
   showMessage("");
 });
 
@@ -443,7 +325,6 @@ els.form.addEventListener("submit", async (event) => {
 
   const amount = Number(els.amount.value);
   const methodId = els.method.value;
-  const transactionId = els.transactionId.value.trim();
   const proof = els.proof.files?.[0];
 
   if (!Number.isFinite(amount) || amount <= 0) {
@@ -456,20 +337,27 @@ els.form.addEventListener("submit", async (event) => {
     return;
   }
 
-  if (!transactionId) {
-    showMessage("Enter your transaction reference.", "error");
-    return;
-  }
-
   if (!proof) {
-    showMessage("Please upload your payment screenshot.", "error");
+    showMessage(
+      "Please upload your payment screenshot.",
+      "error"
+    );
     return;
   }
 
   if (proof.size > 5 * 1024 * 1024) {
-    showMessage("Screenshot must be 5 MB or smaller.", "error");
+    showMessage(
+      "Screenshot must be 5 MB or smaller.",
+      "error"
+    );
     return;
   }
+
+  const transactionId =
+    "MZDEP-" +
+    Date.now() +
+    "-" +
+    Math.random().toString(36).slice(2, 8).toUpperCase();
 
   const formData = new FormData();
 
@@ -482,7 +370,9 @@ els.form.addEventListener("submit", async (event) => {
   els.submit.disabled = true;
   els.submit.textContent = "Submitting...";
 
-  showMessage("Uploading screenshot and submitting your request...");
+  showMessage(
+    "Uploading screenshot and submitting your request..."
+  );
 
   try {
     const result = await apiRequest("/api/deposits", {
@@ -497,10 +387,15 @@ els.form.addEventListener("submit", async (event) => {
     );
 
     els.form.reset();
+
+    if (previewUrl) {
+      URL.revokeObjectURL(previewUrl);
+      previewUrl = null;
+    }
+
     els.preview.removeAttribute("src");
     els.preview.style.display = "none";
 
-    await loadDepositHistory();
     await loadProfile();
   } catch (error) {
     console.error("Deposit submission error:", error);
@@ -511,7 +406,7 @@ els.form.addEventListener("submit", async (event) => {
     );
   } finally {
     els.submit.disabled = false;
-    els.submit.textContent = "Submit Deposit Request";
+    els.submit.textContent = "SUBMIT DEPOSIT REQUEST";
   }
 });
 
@@ -522,7 +417,8 @@ els.logout.addEventListener("click", async () => {
     await signOut(auth);
     window.location.href = "login.html";
   } catch (error) {
-    console.error(error);
+    console.error("Logout error:", error);
+
     alert("Unable to log out. Please try again.");
   }
 });
@@ -539,11 +435,12 @@ onAuthStateChanged(auth, async (user) => {
 
   try {
     await loadProfile();
-    await loadExchangeRates();
     await loadPaymentMethods();
-    await loadDepositHistory();
   } catch (error) {
-    console.error("Deposit page initialization error:", error);
+    console.error(
+      "Deposit page initialization error:",
+      error
+    );
 
     showMessage(
       error.message || "Unable to load deposit information.",

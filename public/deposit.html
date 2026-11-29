@@ -1,16 +1,24 @@
-
+﻿
 <!DOCTYPE html>
 <html lang="en">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  
+
   <script>
     (() => {
       try {
-        const saved = JSON.parse(localStorage.getItem("myzen_settings") || "{}");
-        const theme = saved.theme || localStorage.getItem("myzen_theme") || "light";
+        const saved = JSON.parse(
+          localStorage.getItem("myzen_settings") || "{}"
+        );
+
+        const theme =
+          saved.theme ||
+          localStorage.getItem("myzen_theme") ||
+          "light";
+
         const valid = theme === "dark" ? "dark" : "light";
+
         document.documentElement.dataset.theme = valid;
         document.documentElement.style.colorScheme = valid;
       } catch (error) {
@@ -18,9 +26,16 @@
       }
     })();
   </script>
-<meta name="theme-color" content="#080f1e">
-  <meta name="description" content="MYZEN MONEY Premium Wallet Deposit">
+
+  <meta name="theme-color" content="#080f1e">
+  <meta
+    name="description"
+    content="MYZEN MONEY Secure Wallet Deposit"
+  >
+
   <title>Deposit | MYZEN MONEY</title>
+
+  <link rel="stylesheet" href="css/theme.css?v=20261127">
 
   <style>
     * {
@@ -30,7 +45,6 @@
     :root {
       --bg: #080f1e;
       --panel: #111d32;
-      --panel2: #172640;
       --gold: #e8bd68;
       --gold2: #f6d995;
       --text: #f5f6fa;
@@ -45,7 +59,11 @@
       padding: 25px 18px 50px;
       min-height: 100vh;
       background:
-        radial-gradient(ellipse at 50% -15%, #253b5e 0%, transparent 55%),
+        radial-gradient(
+          ellipse at 50% -15%,
+          #253b5e 0%,
+          transparent 55%
+        ),
         var(--bg);
       color: var(--text);
       font-family: Inter, Arial, sans-serif;
@@ -132,13 +150,16 @@
     }
 
     .balance {
-      position: relative;
       margin-top: 20px;
       padding: 25px;
       border-radius: 17px;
       border: 1px solid rgba(232,189,104,.4);
       background:
-        radial-gradient(circle at top right, rgba(232,189,104,.2), transparent 55%),
+        radial-gradient(
+          circle at top right,
+          rgba(232,189,104,.2),
+          transparent 55%
+        ),
         linear-gradient(120deg, #1b3150, #101b30);
     }
 
@@ -241,43 +262,6 @@
       overflow-wrap: anywhere;
     }
 
-    .payment-box p {
-      margin: 7px 0;
-    }
-
-    .payment-box strong {
-      color: var(--gold2);
-    }
-
-    .copy-row {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-      margin-top: 9px;
-      padding: 10px;
-      background: #0b1527;
-      border: 1px solid #34445e;
-      border-radius: 9px;
-    }
-
-    .copy-row span {
-      flex: 1;
-      font-weight: 800;
-      color: var(--gold2);
-      overflow-wrap: anywhere;
-    }
-
-    .notice {
-      margin-top: 14px;
-      padding: 14px;
-      border-radius: 11px;
-      border: 1px solid rgba(232,189,104,.24);
-      background: rgba(232,189,104,.08);
-      color: #e9cb8e;
-      font-size: 13px;
-      line-height: 1.7;
-    }
-
     .file-preview {
       display: none;
       max-width: 100%;
@@ -305,79 +289,8 @@
       color: var(--green);
     }
 
-    .history-item {
-      padding: 17px 0;
-      border-bottom: 1px solid rgba(255,255,255,.08);
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      gap: 14px;
-    }
-
-    .history-item:last-child {
-      border-bottom: 0;
-    }
-
-    .history-item strong {
-      color: #f2d797;
-    }
-
-    .status {
-      display: inline-block;
-      margin-top: 7px;
-      padding: 5px 11px;
-      border-radius: 30px;
-      background: #263953;
-      color: #dbe5f2;
-      font-size: 12px;
-      font-weight: 800;
-      text-transform: capitalize;
-    }
-
-    .status.approved {
-      background: rgba(54,211,153,.13);
-      color: #48e0aa;
-    }
-
-    .status.rejected {
-      background: rgba(255,119,119,.13);
-      color: #ff8989;
-    }
-
-    .status.pending {
-      background: rgba(232,189,104,.13);
-      color: var(--gold2);
-    }
-
-    .empty {
-      padding: 18px 0;
-      color: var(--muted);
-      font-size: 14px;
-      line-height: 1.7;
-    }
-
     #paymentMethod {
       cursor: pointer;
-    }
-
-    .section-heading {
-      display: flex;
-      align-items: center;
-      gap: 10px;
-      margin-bottom: 5px;
-    }
-
-    .section-icon {
-      display: inline-flex;
-      justify-content: center;
-      align-items: center;
-      width: 35px;
-      height: 35px;
-      flex-shrink: 0;
-      border-radius: 10px;
-      background: rgba(232,189,104,.12);
-      color: var(--gold2);
-      font-size: 17px;
     }
 
     .footer {
@@ -421,18 +334,8 @@
       .balance strong {
         font-size: 29px;
       }
-
-      .history-item {
-        flex-direction: column;
-        align-items: flex-start;
-      }
-
-      .copy-row {
-        align-items: flex-start;
-      }
     }
   </style>
-  <link rel="stylesheet" href="css/theme.css?v=20261127">
 </head>
 
 <body>
@@ -440,65 +343,59 @@
 
     <header class="topbar">
       <div class="brand">MYZEN MONEY</div>
-      <button class="secondary" id="logoutBtn" type="button">
+
+      <button
+        class="secondary"
+        id="logoutBtn"
+        type="button"
+      >
         Logout
       </button>
     </header>
 
+    <!-- WALLET BALANCE -->
+
     <section class="card">
       <h1>Wallet Deposit</h1>
-      <p class="muted">
-        Welcome to MYZEN MONEY. Transfer funds securely using
-        one of the available payment methods below.
-      </p>
 
       <div class="balance">
         <span class="muted">YOUR CURRENT BALANCE</span>
+
         <strong id="currentBalance">Loading...</strong>
+
         <span class="muted" id="accountCountry">
           Loading account...
         </span>
       </div>
     </section>
 
+    <!-- PAYMENT QR CODE -->
+
     <section class="card">
-      <div class="section-heading">
-        <span class="section-icon">◆</span>
-        <h2>Payment Information</h2>
-      </div>
+      <h2>Payment Information</h2>
 
-      <p class="muted">
-        Select your preferred payment method to view
-        the receiving account details.
-      </p>
-
-      <label for="paymentMethod">PAYMENT METHOD</label>
+      <label for="paymentMethod">
+        PAYMENT METHOD
+      </label>
 
       <select id="paymentMethod" required>
-        <option value="">Loading payment methods...</option>
+        <option value="">
+          Loading payment methods...
+        </option>
       </select>
 
-      <div id="paymentInformation" class="payment-box">
-        Select a payment method to view payment instructions.
-      </div>
-
-      <div id="paymentNotice" class="notice">
-        Important: Only transfer to the account details
-        displayed here. Your wallet will be credited after
-        Admin verifies your payment.
+      <div
+        id="paymentInformation"
+        class="payment-box"
+      >
+        Select a payment method to view QR code.
       </div>
     </section>
 
-    <section class="card">
-      <div class="section-heading">
-        <span class="section-icon">＋</span>
-        <h2>Submit Deposit Request</h2>
-      </div>
+    <!-- DEPOSIT FORM -->
 
-      <p class="muted">
-        Enter your transfer details and upload your
-        payment screenshot to submit your request.
-      </p>
+    <section class="card">
+      <h2>Submit Deposit Request</h2>
 
       <form id="depositForm">
 
@@ -512,18 +409,6 @@
           min="0.01"
           step="0.01"
           placeholder="Enter deposit amount"
-          required
-        >
-
-        <label for="transactionId">
-          TRANSACTION ID / REFERENCE
-        </label>
-
-        <input
-          id="transactionId"
-          type="text"
-          maxlength="100"
-          placeholder="Enter transfer reference"
           required
         >
 
@@ -547,11 +432,6 @@
           accept="image/jpeg,image/png,image/webp"
           required
         >
-
-        <p class="muted">
-          Accepted formats: JPG, PNG, WEBP.
-          Maximum file size: 5 MB.
-        </p>
 
         <img
           id="proofPreview"
@@ -577,27 +457,18 @@
       </form>
     </section>
 
-    <section class="card">
-      <div class="section-heading">
-        <span class="section-icon">↻</span>
-        <h2>Deposit History</h2>
-      </div>
-
-      <p class="muted">
-        Track the status of your deposit requests.
-      </p>
-
-      <div id="depositHistory" class="empty">
-        Loading deposit history...
-      </div>
-    </section>
-
     <footer class="footer">
-      MYZEN MONEY · Secure Digital Wallet
+      MYZEN MONEY - Secure Digital Wallet
     </footer>
 
   </main>
 
-  <script type="module" src="js/deposit.js?v=20261125"></script>
+  <script
+    type="module"
+    src="js/deposit.js?v=20261129-qr-download-fix"
+  ></script>
+
+  <script src="js/language.js?v=20261127-global"></script>
 </body>
 </html>
+

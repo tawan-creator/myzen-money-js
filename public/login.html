@@ -1,11 +1,11 @@
+
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<link rel="icon" type="image/png" href="/favicon.png?v=blue2">
+  <link rel="icon" type="image/png" href="/favicon.png?v=blue2">
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
 
-  
   <script>
     (() => {
       try {
@@ -19,7 +19,8 @@
       }
     })();
   </script>
-<title>MYZEN MONEY - Login</title>
+
+  <title>MYZEN MONEY - Login</title>
   <link rel="stylesheet" href="css/style.css">
 
   <style>
@@ -52,6 +53,32 @@
       border-radius: 24px;
       box-shadow: 0 18px 55px rgba(22, 43, 76, 0.12);
       border: 1px solid #e8eef6;
+    }
+
+    /* LANGUAGE SELECTOR */
+    .language-area {
+      display: flex;
+      justify-content: flex-end;
+      margin-bottom: 22px;
+    }
+
+    .language-select {
+      height: 39px;
+      min-width: 145px;
+      padding: 0 12px;
+      border: 1px solid #dce7ed;
+      border-radius: 10px;
+      background: #f8fbfd;
+      color: #087f75;
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+      outline: none;
+    }
+
+    .language-select:focus {
+      border-color: #087f75;
+      box-shadow: 0 0 0 3px rgba(8,127,117,.10);
     }
 
     .logo-area {
@@ -160,6 +187,36 @@
       padding: 8px;
     }
 
+    .forgot-wrap {
+      display: flex;
+      justify-content: flex-end;
+      margin-top: -9px;
+      margin-bottom: 20px;
+    }
+
+    .forgot-link {
+      border: 0;
+      padding: 5px 0;
+      background: transparent;
+      color: #087f75;
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+      text-decoration: none;
+    }
+
+    .forgot-link:hover {
+      text-decoration: underline;
+    }
+
+    #forgotMessage {
+      font-size: 13px;
+      line-height: 1.6;
+      text-align: center;
+      overflow-wrap: anywhere;
+      margin: 10px 0 15px;
+    }
+
     .btn-block {
       width: 100%;
       min-height: 51px;
@@ -246,6 +303,7 @@
       }
     }
   </style>
+
   <link rel="stylesheet" href="css/theme.css?v=20261127">
 </head>
 
@@ -253,6 +311,19 @@
 
 <div class="auth-container">
   <div class="auth-card">
+
+    <!-- LANGUAGE SELECTOR -->
+    <div class="language-area">
+      <select
+        id="languageSelect"
+        class="language-select"
+        aria-label="Change Language"
+      >
+        <option value="en">🇬🇧 English</option>
+        <option value="my">🇲🇲 မြန်မာ</option>
+        <option value="th">🇹🇭 ไทย</option>
+      </select>
+    </div>
 
     <div class="logo-area">
       <div class="logo-icon">M</div>
@@ -299,8 +370,16 @@
         </div>
       </div>
 
+      <div class="forgot-wrap">
+        <button type="button" id="forgotPasswordBtn" class="forgot-link">
+          Forgot Password?
+        </button>
+      </div>
+
+      <p id="forgotMessage" role="status" aria-live="polite"></p>
+
       <button type="submit" id="loginBtn" class="btn-block">
-        Login to My Wallet →
+        Login to My Wallet โ’
       </button>
 
     </form>
@@ -325,7 +404,7 @@
     </p>
 
     <p class="footer-note">
-      MYZEN MONEY · Wallet Platform
+      MYZEN MONEY ยท Wallet Platform
     </p>
 
   </div>
@@ -344,9 +423,46 @@
       button.textContent = "SHOW";
     }
   }
+
+  // LANGUAGE SELECTOR
+  document.addEventListener("DOMContentLoaded", () => {
+    const selector = document.getElementById("languageSelect");
+
+    const KEY = "myzen_language";
+    const validLanguages = ["en", "my", "th"];
+
+    let currentLanguage = localStorage.getItem(KEY) || "en";
+
+    if (!validLanguages.includes(currentLanguage)) {
+      currentLanguage = "en";
+    }
+
+    selector.value = currentLanguage;
+
+    selector.addEventListener("change", () => {
+      const language = selector.value;
+
+      if (!validLanguages.includes(language)) return;
+
+      localStorage.setItem(KEY, language);
+
+      document.documentElement.lang = language;
+
+      if (typeof window.applyMyZenLanguage === "function") {
+        window.applyMyZenLanguage();
+      }
+
+      window.dispatchEvent(
+        new Event("myzen-language-change")
+      );
+    });
+  });
 </script>
 
-<script type="module" src="js/login.js"></script>
+<script type="module" src="js/login.js?v=20261127-fix1"></script>
+<script type="module" src="js/forgot-password.js"></script>
+<script src="js/language.js?v=20261127-global"></script>
 
 </body>
 </html>
+
