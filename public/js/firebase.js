@@ -1,4 +1,4 @@
-﻿
+
 import {
   initializeApp,
   getApps,
@@ -7,7 +7,7 @@ import {
 
 import {
   initializeAuth,
-  browserLocalPersistence,
+  browserSessionPersistence,
   onAuthStateChanged,
   signOut,
   getAuth
@@ -51,7 +51,7 @@ let auth;
 
 try {
   auth = initializeAuth(app, {
-    persistence: browserLocalPersistence
+    persistence: browserSessionPersistence
   });
 } catch (error) {
   if (error.code === "auth/already-initialized") {

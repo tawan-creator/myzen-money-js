@@ -1,4 +1,4 @@
-﻿
+
 import { auth, db } from "./firebase.js";
 
 import {
@@ -9,7 +9,7 @@ import {
   sendEmailVerification,
   sendPasswordResetEmail,
   setPersistence,
-  browserLocalPersistence
+  browserSessionPersistence
 } from "https://www.gstatic.com/firebasejs/11.10.0/firebase-auth.js";
 
 import {
@@ -34,7 +34,7 @@ function showMessage(id, text, color = "#dc2626") {
 }
 
 async function prepareSession() {
-  await setPersistence(auth, browserLocalPersistence);
+  await setPersistence(auth, browserSessionPersistence);
 }
 
 // ==========================================
