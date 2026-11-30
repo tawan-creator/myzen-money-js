@@ -1,4 +1,4 @@
-﻿
+
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -249,6 +249,278 @@
       font-size: 24px;
     }
   }
+
+/* MYZEN MONEY - PREMIUM BLUE AUTH DESIGN */
+body {
+  min-height: 100vh;
+  margin: 0;
+  padding: 28px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-family: Arial, sans-serif;
+  background: linear-gradient(135deg,#e5edff,#f4f7ff 50%,#dce6ff) !important;
+  color: #243653;
+}
+
+.auth-container {
+  width: 100%;
+  max-width: 1080px;
+  min-height: 650px;
+  display: grid;
+  grid-template-columns: minmax(0,1fr) minmax(0,1fr);
+  align-items: stretch;
+  margin: auto;
+  gap: 0;
+}
+
+.auth-container::before {
+  content: "Welcome Back!\\A\\A Your Money, Your World.\\A Manage your MYZEN MONEY wallet securely.";
+  white-space: pre-line;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  padding: 65px;
+  min-height: 650px;
+  border-radius: 28px 0 0 28px;
+  color: #fff;
+  font-size: 27px;
+  line-height: 1.65;
+  font-weight: 750;
+  text-align: center;
+  background:
+    radial-gradient(circle at 12% 16%,#102c72 0 7%,transparent 7.5%),
+    radial-gradient(circle at 78% 25%,rgba(255,255,255,.8) 0 5%,transparent 5.5%),
+    radial-gradient(circle at 25% 78%,#102c72 0 12%,transparent 12.5%),
+    radial-gradient(circle at 85% 80%,rgba(110,180,255,.8) 0 10%,transparent 10.5%),
+    linear-gradient(145deg,#172f80 0%,#416bd0 48%,#8abaff 100%);
+  box-shadow: 0 20px 55px rgba(30,65,140,.18);
+}
+
+body:has(#registerForm) .auth-container::before {
+  content: "Get Started!\\A\\A Create Your Wallet.\\A Join MYZEN MONEY and manage your money securely.";
+}
+
+body:has(#loginForm) .auth-container::before {
+  content: "Welcome Back!\\A\\A Your Money, Your World.\\A Login to access your MYZEN MONEY wallet.";
+}
+
+.auth-card {
+  width: 100%;
+  max-width: none;
+  min-height: 650px;
+  padding: 42px 38px;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  background: #fff !important;
+  border: 1px solid rgba(90,130,200,.12);
+  border-radius: 0 28px 28px 0;
+  box-shadow: 0 20px 55px rgba(30,65,140,.13);
+  color: #243653;
+}
+
+body:has(#registerForm) .auth-card {
+  max-width: none;
+  padding: 32px 38px;
+}
+
+.logo-area {
+  text-align: center;
+  margin-bottom: 22px;
+}
+
+.logo-icon {
+  width: 55px;
+  height: 55px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin: 0 auto 12px;
+  border-radius: 17px;
+  background: linear-gradient(135deg,#2455bd,#65aaff);
+  color: #fff;
+  font-size: 27px;
+  font-weight: 900;
+  box-shadow: 0 8px 22px rgba(45,100,210,.22);
+}
+
+.logo-area h1 {
+  color: #2455bd !important;
+  font-size: 25px;
+  font-weight: 850;
+  letter-spacing: .5px;
+}
+
+.welcome-title {
+  color: #214b9c !important;
+  text-align: center;
+  font-size: 25px;
+  font-weight: 800;
+}
+
+.welcome-subtitle {
+  color: #8292ac !important;
+  text-align: center;
+  line-height: 1.6;
+}
+
+.language-area {
+  display: flex;
+  justify-content: flex-end;
+  margin-bottom: 16px;
+}
+
+.language-select,
+.auth-card input,
+.auth-card select {
+  border: 1px solid #dce6f5;
+  border-radius: 12px;
+  background: #f8faff;
+  color: #304563;
+}
+
+.language-select {
+  min-height: 39px;
+  padding: 8px 12px;
+}
+
+.form-group {
+  margin-bottom: 16px;
+}
+
+.form-group label,
+.auth-card label {
+  color: #405777;
+  font-weight: 650;
+}
+
+.auth-card input,
+.auth-card select {
+  width: 100%;
+  min-height: 47px;
+  padding: 11px 13px;
+  font-size: 14px;
+}
+
+.auth-card input:focus,
+.auth-card select:focus {
+  outline: none;
+  border-color: #4389e8;
+  box-shadow: 0 0 0 3px rgba(67,137,232,.13);
+  background: #fff;
+}
+
+.password-wrap {
+  position: relative;
+}
+
+.password-wrap input {
+  padding-right: 55px;
+}
+
+.toggle-password {
+  color: #2868c8 !important;
+}
+
+.btn-block {
+  width: 100%;
+  min-height: 49px;
+  border: 0;
+  border-radius: 13px;
+  background: linear-gradient(110deg,#2455bd,#397fe0 60%,#69adff) !important;
+  color: #fff !important;
+  font-size: 15px;
+  font-weight: 750;
+  box-shadow: 0 8px 20px rgba(45,100,210,.2);
+  cursor: pointer;
+}
+
+.secondary-btn {
+  background: #edf4ff !important;
+  color: #2865bc !important;
+  border: 1px solid #dce9fb;
+  box-shadow: none;
+}
+
+.forgot-link,
+.register-link a,
+.login-link a {
+  color: #2868c8 !important;
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.forgot-wrap {
+  text-align: right;
+  margin: 4px 0 16px;
+}
+
+.verification-area {
+  margin-top: 16px;
+  padding: 14px;
+  border-radius: 14px;
+  background: #f3f7ff;
+  border: 1px solid #e1eaff;
+}
+
+.login-link,
+.register-link,
+.footer-note {
+  text-align: center;
+  color: #8292ac !important;
+}
+
+.login-choice {
+  margin-bottom: 16px;
+}
+
+.login-choice button,
+.login-choice a {
+  border-radius: 12px;
+}
+
+.myzen-app-download {
+  margin-top: 12px;
+}
+
+#loginMessage,
+#registerMessage,
+#forgotMessage,
+#resendMessage {
+  overflow-wrap: anywhere;
+}
+
+@media(max-width:760px) {
+  body {
+    padding: 15px 10px;
+  }
+
+  .auth-container {
+    max-width: 520px;
+    min-height: auto;
+    grid-template-columns: 1fr;
+  }
+
+  .auth-container::before {
+    min-height: 190px;
+    padding: 25px 18px;
+    border-radius: 22px 22px 0 0;
+    font-size: 20px;
+  }
+
+  .auth-card,
+  body:has(#registerForm) .auth-card {
+    min-height: auto;
+    padding: 27px 20px;
+    border-radius: 0 0 22px 22px;
+  }
+
+  .welcome-title {
+    font-size: 23px;
+  }
+}
+/* END MYZEN PREMIUM BLUE AUTH DESIGN */
 </style>
 
 <link rel="stylesheet" href="css/theme.css?v=20261127">
@@ -467,11 +739,12 @@
 <!-- Registration JavaScript -->
 <script
   type="module"
-  src="js/register.js?v=20261129-permission-diagnosis"
+  src="js/register.js?v=20261130-profile-recovery-fix"
 ></script>
 
 <script src="js/language.js?v=20261129-register-language-fix"></script>
 
 </body>
 </html>
+
 

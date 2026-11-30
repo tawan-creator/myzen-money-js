@@ -24,6 +24,10 @@ const els = {
   internationalTransfers: $("internationalTransferList"),
   internationalTransferMessage: $("internationalTransferMessage"),
 
+  refreshWithdrawals: $("refreshWithdrawals"),
+  withdrawals: $("withdrawalList"),
+  withdrawalMessage: $("withdrawalMessage"),
+
   methodForm: $("methodForm"),
   methodId: $("methodId"),
   country: $("methodCountry"),
@@ -72,6 +76,7 @@ let currentUser = null;
 let configuredMethods = [];
 let depositRecords = [];
 let internationalTransferRecords = [];
+let withdrawalRecords = [];
 let userRecords = [];
 let currentQrPreviewUrl = null;
 let authReady = false;
@@ -439,6 +444,7 @@ async function loadDeposits() {
     depositRecords = Array.isArray(data.deposits)
       ? data.deposits
       : [];
+    renderDailyAnalytics();
 
     if (!depositRecords.length) {
       els.deposits.innerHTML =
@@ -687,6 +693,7 @@ async function loadInternationalTransfers() {
     internationalTransferRecords = Array.isArray(data.transfers)
       ? data.transfers
       : [];
+    renderDailyAnalytics();
 
     if (!internationalTransferRecords.length) {
       els.internationalTransfers.innerHTML = `
@@ -1395,6 +1402,277 @@ if (els.userList) {
   });
 }
 
+
+// =====================================
+// BANK WITHDRAWALS
+// =====================================
+
+async function loadWithdrawals() {
+  if (!els.withdrawals) return;
+
+  els.withdrawals.textContent = "Loading withdrawal requests...";
+
+  try {
+    const data = await apiRequest("/api/admin/withdrawals");
+
+    withdrawalRecords = Array.isArray(data.withdrawals)
+      ? data.withdrawals
+      : [];
+    renderDailyAnalytics();
+
+    if (!withdrawalRecords.length) {
+      els.withdrawals.innerHTML = `
+        <div class="empty">
+          No bank withdrawal requests found.
+        </div>
+      `;
+
+      setMessage(els.withdrawalMessage, "Withdrawal list loaded.", "ok");
+      return;
+    }
+
+    els.withdrawals.innerHTML = withdrawalRecords.map(item => {
+      const id = escapeHTML(item.id);
+      const status = getStatus(item.status);
+      const currency = item.currency || "THB";
+      const amount = formatMoney(item.amount, currency);
+
+      const bankName = item.bankName || item.bank || "-";
+      const holder = item.accountHolder || item.accountName || "-";
+      const accountNumber = item.accountNumber || "-";
+
+      const userName = item.userName || item.name || "-";
+      const userEmail = item.email || "-";
+
+      return `
+        <article class="transfer-item withdrawal-item">
+
+          <div class="method-row">
+            <h3>Bank Withdrawal</h3>
+            <span class="status ${status}">${status}</span>
+          </div>
+
+          <p><strong>Withdrawal ID:</strong> ${id}</p>
+
+          <div class="transfer-grid">
+
+            <div class="transfer-detail">
+              <strong>User Name</strong>
+              <span>${escapeHTML(userName)}</span>
+            </div>
+
+            <div class="transfer-detail">
+              <strong>User Email</strong>
+              <span>${escapeHTML(userEmail)}</span>
+            </div>
+
+            <div class="transfer-detail">
+              <strong>User UID</strong>
+              <span>${escapeHTML(item.uid || item.userId || "-")}</span>
+            </div>
+
+            <div class="transfer-detail">
+              <strong>Country</strong>
+              <span>${escapeHTML(item.country || "-")}</span>
+            </div>
+
+            <div class="transfer-detail">
+              <strong>Withdrawal Amount</strong>
+              <span>${escapeHTML(amount)}</span>
+            </div>
+
+            <div class="transfer-detail">
+              <strong>Bank Name</strong>
+              <span>${escapeHTML(bankName)}</span>
+            </div>
+
+            <div class="transfer-detail">
+              <strong>Account Holder</strong>
+              <span>${escapeHTML(holder)}</span>
+            </div>
+
+            <div class="transfer-detail">
+              <strong>Account Number</strong>
+              <span>${escapeHTML(accountNumber)}</span>
+            </div>
+
+            <div class="transfer-detail">
+              <strong>Request Date</strong>
+              <span>${escapeHTML(formatDate(item.createdAt))}</span>
+            </div>
+
+            <div class="transfer-detail">
+              <strong>Rejection Reason</strong>
+              <span>${escapeHTML(item.reason || "-")}</span>
+            </div>
+
+          </div>
+
+          ${status === "pending" ? `
+            <div class="transfer-actions">
+
+              <button
+                class="success withdraw-approve-btn"
+                type="button"
+                data-id="${id}">
+                Approve Withdrawal
+              </button>
+
+              <button
+                class="danger withdraw-reject-btn"
+                type="button"
+                data-id="${id}">
+                Reject & Refund
+              </button>
+
+            </div>
+          ` : ""}
+
+          <div class="message" id="withdraw-message-${id}"></div>
+
+        </article>
+      `;
+    }).join("");
+
+    setMessage(
+      els.withdrawalMessage,
+      `${withdrawalRecords.length} withdrawal request(s) loaded.`,
+      "ok"
+    );
+
+  } catch (error) {
+    els.withdrawals.innerHTML = `
+      <div class="message error">
+        ${escapeHTML(error.message)}
+      </div>
+    `;
+
+    setMessage(els.withdrawalMessage, error.message, "error");
+    throw error;
+  }
+}
+
+async function approveWithdrawal(id, button) {
+  const item = withdrawalRecords.find(record => record.id === id);
+
+  if (!item) {
+    alert("Withdrawal request not found.");
+    return;
+  }
+
+  const confirmed = confirm(
+    "IMPORTANT BANK PAYOUT CONFIRMATION:\n\n" +
+    "Have you actually transferred the money to the bank account?\n\n" +
+    "Approving only changes the withdrawal status. " +
+    "It does NOT send money to the bank.\n\n" +
+    "Continue only after completing the bank transfer."
+  );
+
+  if (!confirmed) return;
+
+  button.disabled = true;
+  button.textContent = "Approving...";
+
+  try {
+    const data = await apiRequest(
+      `/api/admin/withdrawals/${encodeURIComponent(id)}/approve`,
+      { method: "POST" }
+    );
+
+    setMessage(
+      els.withdrawalMessage,
+      data.message || "Withdrawal approved.",
+      "ok"
+    );
+
+    await loadWithdrawals();
+
+  } catch (error) {
+    setMessage(
+      $(`withdraw-message-${id}`),
+      error.message,
+      "error"
+    );
+
+    button.disabled = false;
+    button.textContent = "Approve Withdrawal";
+  }
+}
+
+async function rejectWithdrawal(id, button) {
+  const item = withdrawalRecords.find(record => record.id === id);
+
+  if (!item) {
+    alert("Withdrawal request not found.");
+    return;
+  }
+
+  const reason = prompt(
+    "Enter the reason for rejecting this bank withdrawal:"
+  );
+
+  if (reason === null) return;
+
+  if (!reason.trim()) {
+    alert("Please enter a rejection reason.");
+    return;
+  }
+
+  const confirmed = confirm(
+    "Reject this withdrawal and refund the wallet?\n\n" +
+    `Amount: ${formatMoney(item.amount, item.currency || "THB")}\n\n` +
+    "The backend will process the refund."
+  );
+
+  if (!confirmed) return;
+
+  button.disabled = true;
+  button.textContent = "Refunding...";
+
+  try {
+    const data = await apiRequest(
+      `/api/admin/withdrawals/${encodeURIComponent(id)}/reject`,
+      {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ reason: reason.trim() })
+      }
+    );
+
+    setMessage(
+      els.withdrawalMessage,
+      data.message || "Withdrawal rejected and refund processed.",
+      "ok"
+    );
+
+    await loadWithdrawals();
+
+  } catch (error) {
+    setMessage(
+      $(`withdraw-message-${id}`),
+      error.message,
+      "error"
+    );
+
+    button.disabled = false;
+    button.textContent = "Reject & Refund";
+  }
+}
+if (els.withdrawals) {
+  els.withdrawals.addEventListener("click", async event => {
+    const button = event.target.closest("button");
+    if (!button) return;
+
+    const id = button.dataset.id;
+    if (!id) return;
+
+    if (button.classList.contains("withdraw-approve-btn")) {
+      await approveWithdrawal(id, button);
+    } else if (button.classList.contains("withdraw-reject-btn")) {
+      await rejectWithdrawal(id, button);
+    }
+  });
+}
 if (els.internationalTransfers) {
   els.internationalTransfers.addEventListener("click", async event => {
     const button = event.target.closest("button");
@@ -1426,6 +1704,21 @@ if (els.refreshInternationalTransfers) {
   });
 }
 
+if (els.refreshWithdrawals) {
+  els.refreshWithdrawals.addEventListener("click", async () => {
+    els.refreshWithdrawals.disabled = true;
+    els.refreshWithdrawals.textContent = "Refreshing...";
+
+    try {
+      await loadWithdrawals();
+    } catch (error) {
+      setMessage(els.withdrawalMessage, error.message, "error");
+    } finally {
+      els.refreshWithdrawals.disabled = false;
+      els.refreshWithdrawals.textContent = "Refresh Withdrawals";
+    }
+  });
+}
 if (els.methods) {
   els.methods.addEventListener("click", async event => {
     const button = event.target.closest("button");
@@ -1700,4 +1993,179 @@ onAuthStateChanged(auth, async user => {
 
     els.dashboard?.classList.add("hidden");
   }
+});
+
+
+// =====================================
+// DAILY TRANSACTION ANALYTICS
+// =====================================
+
+let dailyAnalyticsRange = 7;
+
+function analyticsDate(value) {
+  if (!value) return null;
+
+  let date;
+
+  if (typeof value === "string") {
+    date = new Date(value);
+  } else if (typeof value === "number") {
+    date = new Date(value);
+  } else if (typeof value.toDate === "function") {
+    date = value.toDate();
+  } else if (typeof value.seconds === "number") {
+    date = new Date(value.seconds * 1000);
+  } else {
+    return null;
+  }
+
+  return Number.isNaN(date.getTime()) ? null : date;
+}
+
+function analyticsCurrencyTotals(records, amountField, currencyField) {
+  const totals = { THB: 0, MMK: 0 };
+
+  records.forEach(item => {
+    const currency = String(item[currencyField] || "THB").toUpperCase();
+    const amount = Number(item[amountField] || 0);
+
+    if (
+      Object.prototype.hasOwnProperty.call(totals, currency) &&
+      Number.isFinite(amount)
+    ) {
+      totals[currency] += amount;
+    }
+  });
+
+  return totals;
+}
+
+function analyticsMoneyText(totals) {
+  return `THB ${formatMoney(totals.THB, "THB")} · MMK ${formatMoney(totals.MMK, "MMK")}`;
+}
+
+function renderDailyAnalytics() {
+  const chart = $("dailyAnalyticsChart");
+  if (!chart) return;
+
+  const now = new Date();
+  const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+  const start = new Date(today);
+  start.setDate(start.getDate() - (dailyAnalyticsRange - 1));
+
+  const inRange = (records) => records.filter(item => {
+    const date = analyticsDate(item.createdAt);
+    return date && date >= start && date < new Date(today.getTime() + 86400000);
+  });
+
+  const deposits = inRange(depositRecords);
+  const withdrawals = inRange(withdrawalRecords);
+  const transfers = inRange(internationalTransferRecords);
+
+  const depositTotals = analyticsCurrencyTotals(
+    deposits, "amount", "currency"
+  );
+
+  const withdrawalTotals = analyticsCurrencyTotals(
+    withdrawals, "amount", "currency"
+  );
+
+  const transferTotals = analyticsCurrencyTotals(
+    transfers, "sendAmount", "sendCurrency"
+  );
+
+  const setText = (id, value) => {
+    const element = $(id);
+    if (element) element.textContent = value;
+  };
+
+  setText("analyticsDepositCount", deposits.length.toLocaleString());
+  setText("analyticsWithdrawalCount", withdrawals.length.toLocaleString());
+  setText("analyticsTransferCount", transfers.length.toLocaleString());
+
+  setText("analyticsDepositAmounts", analyticsMoneyText(depositTotals));
+  setText("analyticsWithdrawalAmounts", analyticsMoneyText(withdrawalTotals));
+  setText("analyticsTransferAmounts", analyticsMoneyText(transferTotals));
+
+  const days = [];
+
+  for (let i = 0; i < dailyAnalyticsRange; i++) {
+    const date = new Date(start);
+    date.setDate(start.getDate() + i);
+
+    const key = [
+      date.getFullYear(),
+      String(date.getMonth() + 1).padStart(2, "0"),
+      String(date.getDate()).padStart(2, "0")
+    ].join("-");
+
+    const countForDay = (records) => records.filter(item => {
+      const recordDate = analyticsDate(item.createdAt);
+      if (!recordDate) return false;
+
+      const recordKey = [
+        recordDate.getFullYear(),
+        String(recordDate.getMonth() + 1).padStart(2, "0"),
+        String(recordDate.getDate()).padStart(2, "0")
+      ].join("-");
+
+      return recordKey === key;
+    }).length;
+
+    days.push({
+      label: date.toLocaleDateString("en-US", {
+        month: "short",
+        day: "numeric"
+      }),
+      deposit: countForDay(depositRecords),
+      withdrawal: countForDay(withdrawalRecords),
+      transfer: countForDay(internationalTransferRecords)
+    });
+  }
+
+  const maxCount = Math.max(
+    1,
+    ...days.flatMap(day => [
+      day.deposit,
+      day.withdrawal,
+      day.transfer
+    ])
+  );
+
+  chart.innerHTML = days.map(day => {
+    const height = value => value === 0
+      ? 2
+      : Math.max(5, (value / maxCount) * 140);
+
+    return `
+      <div class="analytics-day">
+        <div class="analytics-bars">
+          <div class="analytics-bar deposit"
+            title="Deposits: ${day.deposit}"
+            style="height:${height(day.deposit)}px"></div>
+          <div class="analytics-bar withdrawal"
+            title="Withdrawals: ${day.withdrawal}"
+            style="height:${height(day.withdrawal)}px"></div>
+          <div class="analytics-bar transfer"
+            title="Transfers: ${day.transfer}"
+            style="height:${height(day.transfer)}px"></div>
+        </div>
+        <span class="analytics-day-label">${escapeHTML(day.label)}</span>
+      </div>
+    `;
+  }).join("");
+}
+
+document.querySelectorAll("[data-analytics-range]").forEach(button => {
+  button.addEventListener("click", () => {
+    dailyAnalyticsRange = Number(button.dataset.analyticsRange) === 30
+      ? 30
+      : 7;
+
+    document.querySelectorAll("[data-analytics-range]").forEach(item => {
+      item.classList.toggle("active", item === button);
+    });
+
+    renderDailyAnalytics();
+  });
 });

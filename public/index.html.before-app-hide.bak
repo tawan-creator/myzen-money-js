@@ -1,0 +1,609 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <link rel="icon" type="image/png" href="/favicon.png?v=blue2">
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+  <script>
+    (() => {
+      try {
+        const saved = JSON.parse(localStorage.getItem("myzen_settings") || "{}");
+        const theme = saved.theme || localStorage.getItem("myzen_theme") || "light";
+        const valid = theme === "dark" ? "dark" : "light";
+        document.documentElement.dataset.theme = valid;
+        document.documentElement.style.colorScheme = valid;
+      } catch (error) {
+        document.documentElement.dataset.theme = "light";
+      }
+    })();
+  </script>
+
+  <title>MYZEN MONEY - Login</title>
+  <link rel="stylesheet" href="css/style.css">
+
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      font-family: Arial, sans-serif;
+      background:
+        radial-gradient(circle at top left, #d9f5ed, transparent 38%),
+        linear-gradient(135deg, #eef4ff, #f8fbff);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px 15px;
+      color: #17243b;
+    }
+
+    .auth-container {
+      width: 100%;
+      max-width: 440px;
+    }
+
+    .auth-card {
+      background: #ffffff;
+      padding: 38px 35px;
+      border-radius: 24px;
+      box-shadow: 0 18px 55px rgba(22, 43, 76, 0.12);
+      border: 1px solid #e8eef6;
+    }
+
+    .logo-area {
+      text-align: center;
+      margin-bottom: 32px;
+    }
+
+    .logo-icon {
+      width: 65px;
+      height: 65px;
+      margin: 0 auto 12px;
+      border-radius: 19px;
+      background: linear-gradient(135deg, #073b70, #087f75);
+      color: white;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 29px;
+      font-weight: bold;
+      box-shadow: 0 8px 20px rgba(7, 59, 112, .2);
+    }
+
+    .logo-area h1 {
+      margin: 0;
+      color: #073b70;
+      font-size: 27px;
+      letter-spacing: 1px;
+      font-weight: 800;
+    }
+
+    .logo-area p {
+      color: #8190a5;
+      margin: 9px 0 0;
+      font-size: 13px;
+    }
+
+    .welcome-title {
+      font-size: 24px;
+      margin: 0 0 8px;
+      color: #17243b;
+      text-align: center;
+    }
+
+    .welcome-subtitle {
+      color: #8290a3;
+      font-size: 13px;
+      text-align: center;
+      margin: 0 0 28px;
+      line-height: 1.6;
+    }
+
+    .form-group {
+      margin-bottom: 19px;
+    }
+
+    label {
+      display: block;
+      margin-bottom: 8px;
+      font-size: 13px;
+      font-weight: 700;
+      color: #34445b;
+    }
+
+    input {
+      width: 100%;
+      height: 51px;
+      padding: 0 14px;
+      border: 1px solid #dce4ee;
+      border-radius: 11px;
+      background: #f9fbfd;
+      font-size: 14px;
+      outline: none;
+      color: #26364d;
+      transition: .2s;
+    }
+
+    input:focus {
+      border-color: #087f75;
+      background: #ffffff;
+      box-shadow: 0 0 0 3px rgba(8, 127, 117, .10);
+    }
+
+    input::placeholder {
+      color: #a5b0bf;
+    }
+
+    .password-wrap {
+      position: relative;
+    }
+
+    .password-wrap input {
+      padding-right: 65px;
+    }
+
+    .toggle-password {
+      position: absolute;
+      right: 12px;
+      top: 50%;
+      transform: translateY(-50%);
+      border: 0;
+      background: transparent;
+      color: #087f75;
+      cursor: pointer;
+      font-size: 12px;
+      font-weight: bold;
+      padding: 8px;
+    }
+
+    .forgot-wrap {
+      display: flex;
+      justify-content: flex-end;
+      margin-top: -9px;
+      margin-bottom: 15px;
+    }
+
+    .forgot-link {
+      border: 0;
+      padding: 5px 0;
+      background: transparent;
+      color: #087f75;
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+      text-decoration: none;
+    }
+
+    .forgot-link:hover {
+      text-decoration: underline;
+    }
+
+    #forgotMessage {
+      display: none;
+      font-size: 13px;
+      line-height: 1.6;
+      text-align: center;
+      overflow-wrap: anywhere;
+      margin: 10px 0 15px;
+      padding: 10px;
+      border-radius: 9px;
+    }
+
+    #forgotMessage.success {
+      display: block;
+      background: #e9f8f0;
+      color: #147a46;
+    }
+
+    #forgotMessage.error {
+      display: block;
+      background: #fff0f0;
+      color: #c62828;
+    }
+
+    .btn-block {
+      width: 100%;
+      min-height: 51px;
+      border: 0;
+      border-radius: 12px;
+      background: linear-gradient(135deg, #073b70, #087f75);
+      color: white;
+      font-size: 15px;
+      font-weight: 700;
+      cursor: pointer;
+      box-shadow: 0 8px 18px rgba(7, 80, 105, .18);
+      transition: .2s;
+    }
+
+    .btn-block:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 11px 22px rgba(7, 80, 105, .24);
+    }
+
+    .btn-block:disabled {
+      opacity: .65;
+      cursor: not-allowed;
+      transform: none;
+    }
+
+    .secondary-btn {
+      margin-top: 13px;
+      background: #edf7f5;
+      color: #087f75;
+      border: 1px solid #d2eae5;
+      box-shadow: none;
+      font-size: 13px;
+    }
+
+    .secondary-btn:hover {
+      background: #e1f2ee;
+      box-shadow: none;
+    }
+
+    #loginMessage,
+    #resendMessage {
+      font-size: 13px;
+      line-height: 1.6;
+      text-align: center;
+      overflow-wrap: anywhere;
+    }
+
+    .register-link {
+      text-align: center;
+      margin: 25px 0 0;
+      font-size: 13px;
+      color: #7b8798;
+    }
+
+    .register-link a {
+      color: #087f75;
+      text-decoration: none;
+      font-weight: 700;
+    }
+
+    .register-link a:hover {
+      text-decoration: underline;
+    }
+
+    .footer-note {
+      text-align: center;
+      color: #a0aaba;
+      font-size: 11px;
+      margin-top: 25px;
+    }
+
+    @media(max-width: 480px) {
+      .auth-card {
+        padding: 28px 21px;
+        border-radius: 19px;
+      }
+
+      .logo-area h1 {
+        font-size: 24px;
+      }
+
+      .welcome-title {
+        font-size: 22px;
+      }
+    }
+  
+    /* MYZEN MONEY APP DOWNLOAD */
+    .myzen-app-download {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      width: 100%;
+      min-height: 54px;
+      margin: 22px auto 18px;
+      padding: 14px 18px;
+      border: 1px solid #d4af37;
+      border-radius: 13px;
+      background: linear-gradient(135deg, #080808, #252525);
+      color: #f5d778;
+      font-size: 14px;
+      font-weight: 800;
+      letter-spacing: .4px;
+      text-decoration: none;
+      box-shadow: 0 7px 20px rgba(0,0,0,.18);
+      transition: .2s ease;
+    }
+
+    .myzen-app-download:hover {
+      background: linear-gradient(135deg, #252525, #080808);
+      box-shadow: 0 9px 24px rgba(212,175,55,.25);
+      transform: translateY(-2px);
+    }
+
+    .myzen-app-download .download-icon {
+      font-size: 21px;
+    }
+
+    .myzen-app-download small {
+      display: block;
+      margin-top: 3px;
+      color: #d4c28e;
+      font-size: 10px;
+      font-weight: 500;
+      letter-spacing: 0;
+    }
+
+    body:not(.show-login-panel) .welcome-title,
+    body:not(.show-login-panel) .welcome-subtitle,
+    body:not(.show-login-panel) #loginForm,
+    body:not(.show-login-panel) #loginMessage,
+    body:not(.show-login-panel) .verification-area,
+    body:not(.show-login-panel) .register-link {
+      display: none !important;
+    }
+
+    .login-choice {
+      display: grid;
+      gap: 14px;
+      margin: 28px 0;
+    }
+
+    .login-choice button,
+    .login-choice a {
+      display: block;
+      width: 100%;
+      box-sizing: border-box;
+      padding: 15px;
+      border-radius: 12px;
+      text-align: center;
+      font-size: 16px;
+      font-weight: 700;
+      text-decoration: none;
+      cursor: pointer;
+    }
+
+    .login-choice button {
+      border: none;
+      background: #1565D8;
+      color: white;
+    }
+
+    .login-choice a {
+      border: 1px solid #1565D8;
+      color: #1565D8;
+      background: transparent;
+    }
+
+    body.show-login-panel .login-choice {
+      display: none;
+    }
+</style>
+
+  <link rel="stylesheet" href="css/theme.css?v=20261127">
+</head>
+
+<body>
+
+<div class="auth-container">
+  <div class="auth-card">
+
+    <div class="logo-area">
+      <div class="logo-icon">M</div>
+      <h1>MYZEN MONEY</h1>
+      <p>Your Money, Your World.</p>
+    </div>
+
+        <div class="login-choice">
+      <button type="button" onclick="showLoginPanel()">LOGIN</button>
+      <a href="register.html">CREATE ACCOUNT</a>
+    </div>
+<h2 class="welcome-title">Welcome Back</h2>
+
+    <p class="welcome-subtitle">
+      Login to access your MYZEN MONEY wallet.
+    </p>
+
+    <form id="loginForm">
+
+      <div class="form-group">
+        <label for="email">Email Address</label>
+        <input
+          id="email"
+          type="email"
+          placeholder="Enter your email"
+          required
+          autocomplete="email"
+        >
+      </div>
+
+      <div class="form-group">
+        <label for="password">Password</label>
+
+        <div class="password-wrap">
+          <input
+            id="password"
+            type="password"
+            placeholder="Enter your password"
+            required
+            autocomplete="current-password"
+          >
+
+          <button
+            type="button"
+            class="toggle-password"
+            onclick="toggleLoginPassword()"
+          >SHOW</button>
+        </div>
+      </div>
+
+      <div class="forgot-wrap">
+        <button
+          type="button"
+          id="forgotPasswordBtn"
+          class="forgot-link"
+        >
+          Forgot Password?
+        </button>
+      </div>
+
+      <p id="forgotMessage" role="status" aria-live="polite"></p>
+
+      <button type="submit" id="loginBtn" class="btn-block">
+        Login to My Wallet →
+      </button>
+
+    </form>
+
+    <p id="loginMessage" role="status" aria-live="polite"></p>
+
+    <div class="verification-area">
+      <button
+        type="button"
+        id="resendVerificationBtn"
+        class="btn-block secondary-btn"
+      >
+        Resend Verification Email
+      </button>
+
+      <p id="resendMessage" role="status" aria-live="polite"></p>
+    </div>
+
+    <p class="register-link">
+      Don't have an account?
+      <a href="register.html">Create Account</a>
+    </p>
+
+    <a
+      class="myzen-app-download"
+      href="https://github.com/tawan-creator/myzen-money-js/releases/download/v1.0.0/myzen-money.apk"
+      download="MYZEN-MONEY.apk"
+    >
+      <span class="download-icon">⬇</span>
+      <span>
+        DOWNLOAD MYZEN MONEY APP
+        <small>Android APK • Official App</small>
+      </span>
+    </a>
+    <p class="footer-note">
+      MYZEN MONEY · Wallet Platform
+    </p>
+
+  </div>
+</div>
+
+<script>
+  function showLoginPanel() {
+    document.body.classList.add("show-login-panel");
+  }
+  function toggleLoginPassword() {
+    const password = document.getElementById("password");
+    const button = document.querySelector(".toggle-password");
+
+    if (password.type === "password") {
+      password.type = "text";
+      button.textContent = "HIDE";
+    } else {
+      password.type = "password";
+      button.textContent = "SHOW";
+    }
+  }
+</script>
+
+<script type="module">
+  import { auth } from "./js/firebase.js";
+
+  import {
+    sendPasswordResetEmail
+  } from "https://www.gstatic.com/firebasejs/11.10.0/firebase-auth.js";
+
+  const emailInput = document.getElementById("email");
+  const forgotBtn = document.getElementById("forgotPasswordBtn");
+  const message = document.getElementById("forgotMessage");
+
+  function showForgotMessage(text, type) {
+    message.textContent = text;
+    message.className = type;
+  }
+
+  forgotBtn.addEventListener("click", async () => {
+    const email = emailInput.value.trim();
+
+    message.className = "";
+    message.textContent = "";
+
+    if (!email) {
+      showForgotMessage(
+        "Please enter your email address first.",
+        "error"
+      );
+      emailInput.focus();
+      return;
+    }
+
+    if (!emailInput.checkValidity()) {
+      showForgotMessage(
+        "Please enter a valid email address.",
+        "error"
+      );
+      emailInput.focus();
+      return;
+    }
+
+    forgotBtn.disabled = true;
+    forgotBtn.textContent = "Sending...";
+
+    try {
+      await sendPasswordResetEmail(auth, email);
+
+      showForgotMessage(
+        "Password reset email sent. Please check your inbox and spam folder.",
+        "success"
+      );
+
+    } catch (error) {
+      console.error("PASSWORD RESET ERROR:", error);
+
+      let errorText = "Unable to send reset email. Please try again.";
+
+      switch (error.code) {
+        case "auth/invalid-email":
+          errorText = "Invalid email address.";
+          break;
+
+        case "auth/user-not-found":
+          errorText = "No account found with this email address.";
+          break;
+
+        case "auth/too-many-requests":
+          errorText = "Too many attempts. Please try again later.";
+          break;
+
+        case "auth/network-request-failed":
+          errorText = "Network error. Check your internet connection.";
+          break;
+
+        case "auth/operation-not-allowed":
+          errorText = "Password reset is disabled in Firebase.";
+          break;
+
+        case "auth/unauthorized-continue-uri":
+        case "auth/invalid-continue-uri":
+          errorText = "Firebase password reset URL configuration is invalid.";
+          break;
+      }
+
+      showForgotMessage(errorText, "error");
+
+    } finally {
+      forgotBtn.disabled = false;
+      forgotBtn.textContent = "Forgot Password?";
+    }
+  });
+</script>
+
+<script type="module" src="js/login.js"></script>
+
+<script src="js/language.js?v=20261127-global"></script>
+
+</body>
+</html>

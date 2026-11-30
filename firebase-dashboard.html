@@ -1,0 +1,23 @@
+<script>
+(() => {
+  try {
+    const settings = JSON.parse(
+      localStorage.getItem("myzen_settings") || "{}"
+    );
+
+    const theme =
+      settings.theme ||
+      localStorage.getItem("myzen_theme") ||
+      "light";
+
+    document.documentElement.dataset.theme =
+      theme === "dark" ? "dark" : "light";
+
+    document.documentElement.style.colorScheme =
+      theme === "dark" ? "dark" : "light";
+
+  } catch (error) {
+    document.documentElement.dataset.theme = "light";
+  }
+})();
+</script>

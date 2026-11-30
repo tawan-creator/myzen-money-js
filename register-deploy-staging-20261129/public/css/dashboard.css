@@ -1,0 +1,171 @@
+
+/* =====================================
+   MYZEN MONEY - DASHBOARD DARK MODE
+===================================== */
+
+html[data-theme="dark"] {
+  color-scheme: dark;
+}
+
+html[data-theme="dark"] .dashboard-page {
+  background: #0b1220;
+  color: #e5edf8;
+}
+
+html[data-theme="dark"] .welcome-section h1,
+html[data-theme="dark"] .section-heading h2 {
+  color: #e5edf8;
+}
+
+html[data-theme="dark"] .welcome-description,
+html[data-theme="dark"] .section-heading p {
+  color: #9aaac0;
+}
+
+html[data-theme="dark"] .welcome-subtitle {
+  color: #75b8ff;
+}
+
+html[data-theme="dark"] .welcome-decoration {
+  color: #263d5c;
+}
+
+/* Quick action cards */
+
+html[data-theme="dark"] .quick-action {
+  background: #172338;
+  border-color: #293a54;
+  color: #e5edf8;
+}
+
+html[data-theme="dark"] .quick-action:hover {
+  border-color: #4779b8;
+  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.25);
+}
+
+/* Service cards */
+
+html[data-theme="dark"] .menu-item {
+  background: #172338;
+  border-color: #293a54;
+  color: #e5edf8;
+}
+
+html[data-theme="dark"] .menu-item:hover {
+  border-color: #4779b8;
+  box-shadow: 0 9px 22px rgba(0, 0, 0, 0.25);
+}
+
+html[data-theme="dark"] .service-arrow {
+  color: #7186a3;
+}
+
+/* Transaction section */
+
+html[data-theme="dark"] .transactions-section {
+  background: #172338;
+  border-color: #293a54;
+}
+
+html[data-theme="dark"] .empty-transactions {
+  color: #9aaac0;
+}
+
+html[data-theme="dark"] .empty-transactions h3 {
+  color: #e5edf8;
+}
+
+html[data-theme="dark"] .empty-icon {
+  background: #22334d;
+  color: #75b8ff;
+}
+
+html[data-theme="dark"] .view-all {
+  color: #75b8ff;
+}
+
+/* Footer */
+
+html[data-theme="dark"] .dashboard-footer {
+  color: #8293aa;
+}
+
+html[data-theme="dark"] .dashboard-footer strong {
+  color: #c1d7f5;
+}
+
+/* Bottom navigation */
+
+html[data-theme="dark"] .bottom-nav {
+  background: rgba(17, 29, 47, 0.97);
+  border-top-color: #293a54;
+  box-shadow: 0 -5px 20px rgba(0, 0, 0, 0.25);
+}
+
+html[data-theme="dark"] .nav-item {
+  color: #899bb4;
+}
+
+html[data-theme="dark"] .nav-item.active {
+  color: #75b8ff;
+}
+
+/* Profile button */
+
+html[data-theme="dark"] .profile-button {
+  background: #e5edf8;
+  color: #17365f;
+}
+
+/* Dashboard message */
+
+html[data-theme="dark"] .dashboard-message {
+  color: #9aaac0;
+}
+
+/* Keep colored service icons readable */
+
+html[data-theme="dark"] .blue {
+  background: #1d3559;
+  color: #8abaff;
+}
+
+html[data-theme="dark"] .green {
+  background: #173d35;
+  color: #69d9ae;
+}
+
+html[data-theme="dark"] .purple {
+  background: #352750;
+  color: #c0a0ff;
+}
+
+html[data-theme="dark"] .orange {
+  background: #49351f;
+  color: #ffc078;
+}
+
+html[data-theme="dark"] .cyan {
+  background: #173c49;
+  color: #76d9ed;
+}
+
+html[data-theme="dark"] .pink {
+  background: #49283a;
+  color: #f49ac1;
+}
+
+html[data-theme="dark"] .yellow {
+  background: #453b20;
+  color: #f4d16e;
+}
+
+html[data-theme="dark"] .gray {
+  background: #29384c;
+  color: #b3c1d4;
+}
+
+html[data-theme="dark"] .dark-blue {
+  background: #1d3559;
+  color: #8abaff;
+}

@@ -1,0 +1,720 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+  <script>
+    (() => {
+      try {
+        const saved = JSON.parse(localStorage.getItem("myzen_settings") || "{}");
+        const theme = saved.theme || localStorage.getItem("myzen_theme") || "dark";
+        const valid = theme === "light" ? "light" : "dark";
+        document.documentElement.dataset.theme = valid;
+        document.documentElement.style.colorScheme = valid;
+      } catch (error) {
+        document.documentElement.dataset.theme = "dark";
+      }
+    })();
+  </script>
+
+  <title>MYZEN MONEY - Scan & Transfer</title>
+
+  <link rel="stylesheet" href="css/style.css">
+  <link rel="stylesheet" href="css/theme.css?v=20261127">
+
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+
+    :root {
+      --scan-bg: #080808;
+      --scan-card: #151515;
+      --scan-panel: #1c1a16;
+      --scan-input: #0c0c0c;
+      --scan-gold: #d6ad55;
+      --scan-gold-light: #f0d58e;
+      --scan-text: #ead9ad;
+      --scan-muted: #b6a77f;
+      --scan-border: #514124;
+    }
+
+    html,
+    body {
+      min-height: 100%;
+      background: var(--scan-bg) !important;
+      color: var(--scan-text) !important;
+    }
+
+    body {
+      margin: 0;
+      padding: 18px;
+      font-family: Arial, sans-serif;
+    }
+
+    .container {
+      max-width: 550px;
+      margin: 25px auto;
+    }
+
+    .card {
+      background: var(--scan-card) !important;
+      color: var(--scan-text) !important;
+      padding: 25px;
+      border: 1px solid var(--scan-border);
+      border-radius: 22px;
+      box-shadow: 0 12px 35px rgba(0,0,0,.5);
+    }
+
+    h1,
+    h2,
+    h3 {
+      color: var(--scan-gold) !important;
+    }
+
+    h1 {
+      margin-top: 0;
+      font-size: 27px;
+    }
+
+    h2 {
+      font-size: 19px;
+    }
+
+    h3 {
+      font-size: 17px;
+      margin-top: 0;
+    }
+
+    p,
+    label,
+    span,
+    strong,
+    div {
+      color: inherit;
+    }
+
+    .subtitle {
+      color: var(--scan-muted) !important;
+      line-height: 1.7;
+    }
+
+    .back {
+      display: inline-block;
+      margin-bottom: 18px;
+      color: var(--scan-gold) !important;
+      text-decoration: none;
+      font-weight: bold;
+    }
+
+    .back:hover {
+      color: var(--scan-gold-light) !important;
+    }
+
+    .country-box {
+      background: var(--scan-panel) !important;
+      color: var(--scan-text) !important;
+      border: 1px solid var(--scan-border);
+      padding: 17px;
+      border-radius: 13px;
+      margin: 20px 0;
+      line-height: 1.8;
+    }
+
+    .country-box strong {
+      display: block;
+      font-size: 18px;
+      color: var(--scan-gold) !important;
+    }
+
+    .gps-status {
+      margin-top: 12px;
+      padding: 12px;
+      background: #282115 !important;
+      color: var(--scan-gold-light) !important;
+      border: 1px solid #705522;
+      border-radius: 10px;
+      font-size: 13px;
+      line-height: 1.6;
+    }
+
+    .scanner-box {
+      background: var(--scan-card) !important;
+      color: var(--scan-text) !important;
+      border: 1px solid var(--scan-border);
+      padding: 18px;
+      border-radius: 15px;
+      margin-top: 20px;
+    }
+
+    #reader {
+      width: 100%;
+      overflow: hidden;
+      border-radius: 12px;
+      background: #080808 !important;
+      margin-top: 15px;
+      border: 1px solid var(--scan-border);
+    }
+
+    #reader video {
+      border-radius: 10px;
+      max-width: 100%;
+    }
+
+    #reader canvas {
+      max-width: 100%;
+    }
+
+    #reader__scan_region {
+      background: #080808 !important;
+    }
+
+    #reader__dashboard {
+      background: var(--scan-card) !important;
+      color: var(--scan-text) !important;
+    }
+
+    #reader__dashboard span,
+    #reader__dashboard label {
+      color: var(--scan-text) !important;
+    }
+
+    #reader button,
+    #reader select {
+      background: var(--scan-panel) !important;
+      color: var(--scan-gold-light) !important;
+      border: 1px solid var(--scan-gold) !important;
+      border-radius: 8px !important;
+      padding: 8px !important;
+    }
+
+    .btn {
+      width: 100%;
+      padding: 15px;
+      border: 1px solid var(--scan-gold);
+      border-radius: 11px;
+      font-size: 16px;
+      font-weight: bold;
+      cursor: pointer;
+      margin-top: 12px;
+      transition: .2s ease;
+    }
+
+    .primary {
+      background: linear-gradient(120deg, #e4c477, #a77d2e) !important;
+      color: #100d07 !important;
+      border-color: #e1bd68 !important;
+    }
+
+    .primary:hover:not(:disabled) {
+      background: linear-gradient(120deg, #f2d995, #c49a45) !important;
+      transform: translateY(-1px);
+    }
+
+    .secondary {
+      background: #211d15 !important;
+      color: var(--scan-gold-light) !important;
+      border-color: var(--scan-gold) !important;
+    }
+
+    .secondary:hover:not(:disabled) {
+      background: #332817 !important;
+    }
+
+    .danger {
+      background: #2b1715 !important;
+      color: #e9a49b !important;
+      border-color: #a85c50 !important;
+    }
+
+    .danger:hover:not(:disabled) {
+      background: #401e1a !important;
+    }
+
+    .btn:disabled {
+      opacity: .48;
+      cursor: not-allowed;
+    }
+
+    .receive-code-lookup {
+      margin: 22px 0;
+      padding: 20px;
+      background: var(--scan-panel) !important;
+      color: var(--scan-text) !important;
+      border: 1px solid var(--scan-border);
+      border-radius: 15px;
+    }
+
+    .receive-code-lookup p {
+      color: var(--scan-muted) !important;
+      font-size: 13px;
+      line-height: 1.6;
+    }
+
+    .receive-code-lookup input {
+      width: 100%;
+      padding: 16px;
+      background: var(--scan-input) !important;
+      border: 1px solid var(--scan-gold) !important;
+      border-radius: 10px;
+      font-size: 22px;
+      text-align: center;
+      letter-spacing: 7px;
+      font-weight: bold;
+      color: var(--scan-gold-light) !important;
+      outline: none;
+    }
+
+    .receive-code-lookup input::placeholder {
+      color: #776743 !important;
+    }
+
+    .divider {
+      border: 0;
+      border-top: 1px solid var(--scan-border);
+      margin: 24px 0;
+    }
+
+    .recipient-box {
+      background: #201d15 !important;
+      color: var(--scan-text) !important;
+      border: 1px solid var(--scan-gold);
+      padding: 18px;
+      border-radius: 14px;
+      margin: 20px 0;
+      line-height: 1.8;
+    }
+
+    .recipient-box strong {
+      color: var(--scan-gold) !important;
+    }
+
+    .recipient-value {
+      display: block;
+      overflow-wrap: anywhere;
+      font-weight: bold;
+      color: var(--scan-text) !important;
+    }
+
+    label {
+      display: block;
+      font-weight: bold;
+      color: var(--scan-gold) !important;
+      margin: 17px 0 8px;
+    }
+
+    input,
+    textarea {
+      width: 100%;
+      padding: 14px;
+      background: var(--scan-input) !important;
+      color: var(--scan-text) !important;
+      border: 1px solid var(--scan-border) !important;
+      border-radius: 10px;
+      font-size: 16px;
+      font-family: Arial, sans-serif;
+    }
+
+    input::placeholder,
+    textarea::placeholder {
+      color: #887956 !important;
+    }
+
+    input:focus,
+    textarea:focus {
+      outline: 2px solid var(--scan-gold) !important;
+      border-color: var(--scan-gold) !important;
+    }
+
+    textarea {
+      resize: vertical;
+      min-height: 85px;
+    }
+
+    #scanMessage {
+      margin-top: 15px;
+      padding: 12px;
+      background: #211d15 !important;
+      color: var(--scan-gold-light) !important;
+      border: 1px solid var(--scan-border);
+      border-radius: 10px;
+      line-height: 1.6;
+      overflow-wrap: anywhere;
+      font-size: 14px;
+    }
+
+    .notice {
+      background: #211d15 !important;
+      color: var(--scan-text) !important;
+      border: 1px solid var(--scan-border);
+      padding: 14px;
+      border-radius: 11px;
+      margin-top: 20px;
+      font-size: 13px;
+      line-height: 1.7;
+    }
+
+    [hidden] {
+      display: none !important;
+    }
+
+    @media (max-width: 480px) {
+      body {
+        padding: 12px;
+      }
+
+      .container {
+        margin: 12px auto;
+      }
+
+      .card {
+        padding: 19px;
+      }
+
+      h1 {
+        font-size: 24px;
+      }
+    }
+  </style>
+</head>
+
+<body>
+
+<div class="container">
+
+  <a href="dashboard.html" class="back">
+    &#8592; Back to Dashboard
+  </a>
+
+  <div class="card">
+
+    <h1>Scan & Transfer</h1>
+
+    <p class="subtitle">
+      Scan a MYZEN MONEY QR Code or enter a 6-digit Receive Code
+      to find the recipient wallet.
+    </p>
+
+    <div class="country-box">
+
+      <strong>Your Account</strong>
+
+      <div id="accountCountry">Loading country...</div>
+
+      <div id="accountCurrency">Loading currency...</div>
+
+      <div id="gpsStatus" class="gps-status">
+        Requesting GPS permission...
+      </div>
+
+      <button
+        type="button"
+        class="btn secondary"
+        id="retryGPS"
+      >
+        Retry GPS Location
+      </button>
+
+    </div>
+
+    <div class="scanner-box">
+
+      <h2>Scan Recipient QR Code</h2>
+
+      <p class="subtitle">
+        Scan the recipient's MYZEN MONEY Receive QR Code.
+      </p>
+
+      <div id="reader"></div>
+
+      <button
+        type="button"
+        class="btn primary"
+        id="startScan"
+        disabled
+      >
+        Start QR Scanner
+      </button>
+
+      <button
+        type="button"
+        class="btn danger"
+        id="stopScan"
+        disabled
+      >
+        Stop Camera
+      </button>
+
+    </div>
+
+    <div class="receive-code-lookup">
+
+      <h3>Or Enter Receive Code</h3>
+
+      <p>
+        Enter the recipient's 6-digit MYZEN MONEY Receive Code.
+      </p>
+
+      <input
+        type="text"
+        id="receiveCodeInput"
+        placeholder="000000"
+        maxlength="6"
+        inputmode="numeric"
+        pattern="[0-9]{6}"
+        autocomplete="off"
+      >
+
+      <button
+        type="button"
+        class="btn primary"
+        id="lookupCodeButton"
+        disabled
+      >
+        Find Wallet
+      </button>
+
+    </div>
+
+    <div id="scanMessage">
+      Waiting for account and GPS verification...
+    </div>
+
+    <hr class="divider">
+
+    <div
+      class="recipient-box"
+      id="recipientInfo"
+      hidden
+    >
+
+      <h3>Recipient Wallet</h3>
+
+      <strong>Recipient Name</strong>
+
+      <span class="recipient-value" id="recipientName">-</span>
+
+      <br>
+
+      <strong>Recipient Country</strong>
+
+      <span class="recipient-value" id="recipientCountry">-</span>
+
+      <br>
+
+      <strong>Wallet UID</strong>
+
+      <span class="recipient-value" id="recipientUid">-</span>
+
+    </div>
+
+    <form id="qrTransferForm">
+
+      <h2>Transfer Details</h2>
+
+      <label for="qrAmount">Transfer Amount</label>
+
+      <input
+        type="number"
+        id="qrAmount"
+        placeholder="Enter amount"
+        min="0.01"
+        step="0.01"
+        required
+      >
+
+      <label for="qrCurrency">Currency</label>
+
+      <input
+        type="text"
+        id="qrCurrency"
+        readonly
+        placeholder="Country currency"
+        required
+      >
+
+      <label for="qrNote">Transfer Note</label>
+
+      <textarea
+        id="qrNote"
+        placeholder="Enter transfer note (optional)"
+      ></textarea>
+
+      <button
+        type="submit"
+        class="btn primary"
+        id="submitQrTransfer"
+        disabled
+      >
+        Submit Transfer Request
+      </button>
+
+    </form>
+
+    <div class="notice">
+      &#128274; Transfers are restricted to wallets registered
+      in the same country.
+
+      <br><br>
+
+      Your transfer request will remain pending until verified
+      and approved by the administrator.
+
+      <br><br>
+
+      Never share your password or OTP with anyone.
+    </div>
+
+  </div>
+</div>
+
+<script src="https://unpkg.com/html5-qrcode"></script>
+
+<script>
+window.MYZEN_LOCATION = {
+  country: "",
+  currency: "",
+  latitude: null,
+  longitude: null,
+  ready: false
+};
+
+const gpsStatusEl = document.getElementById("gpsStatus");
+
+function normalizeGpsCountry(value) {
+  const country = String(value || "").toLowerCase().trim();
+
+  if (["thailand", "th", "ไทย"].includes(country)) {
+    return "Thailand";
+  }
+
+  if (["myanmar", "mm", "burma", "မြန်မာ"].includes(country)) {
+    return "Myanmar";
+  }
+
+  return "";
+}
+
+function detectMyzenGPS() {
+
+  window.MYZEN_LOCATION.ready = false;
+
+  gpsStatusEl.textContent = "Requesting GPS permission...";
+
+  if (!navigator.geolocation) {
+    gpsStatusEl.textContent =
+      "Your browser does not support GPS location.";
+    return;
+  }
+
+  navigator.geolocation.getCurrentPosition(
+    async function(position) {
+
+      const latitude = position.coords.latitude;
+      const longitude = position.coords.longitude;
+
+      try {
+
+        gpsStatusEl.textContent = "Detecting your country...";
+
+        const response = await fetch(
+          "https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat=" +
+          latitude +
+          "&lon=" +
+          longitude
+        );
+
+        if (!response.ok) {
+          throw new Error("Unable to detect GPS country.");
+        }
+
+        const data = await response.json();
+
+        const countryCode = String(
+          data.address?.country_code || ""
+        ).toLowerCase();
+
+        let country = "";
+        let currency = "";
+
+        if (countryCode === "th") {
+          country = "Thailand";
+          currency = "THB";
+        } else if (countryCode === "mm") {
+          country = "Myanmar";
+          currency = "MMK";
+        } else {
+          throw new Error(
+            "MYZEN MONEY is not available in your GPS country."
+          );
+        }
+
+        window.MYZEN_LOCATION = {
+          country,
+          currency,
+          latitude,
+          longitude,
+          ready: true
+        };
+
+        gpsStatusEl.textContent =
+          "GPS verified: " + country + " (" + currency + ")";
+
+        window.dispatchEvent(
+          new Event("myzenlocationchange")
+        );
+
+      } catch (error) {
+
+        console.error("GPS error:", error);
+
+        window.MYZEN_LOCATION.ready = false;
+
+        gpsStatusEl.textContent =
+          error.message || "Unable to verify GPS location.";
+      }
+    },
+
+    function(error) {
+
+      console.error("GPS permission error:", error);
+
+      window.MYZEN_LOCATION.ready = false;
+
+      if (error.code === 1) {
+        gpsStatusEl.textContent =
+          "Location permission denied. Allow location access in browser settings.";
+      } else if (error.code === 2) {
+        gpsStatusEl.textContent =
+          "GPS location unavailable. Check device location settings.";
+      } else if (error.code === 3) {
+        gpsStatusEl.textContent =
+          "GPS request timed out. Please try again.";
+      } else {
+        gpsStatusEl.textContent =
+          "GPS location is required. Please allow GPS access.";
+      }
+    },
+
+    {
+      enableHighAccuracy: true,
+      timeout: 20000,
+      maximumAge: 60000
+    }
+  );
+}
+
+document.getElementById("retryGPS").addEventListener(
+  "click",
+  detectMyzenGPS
+);
+
+detectMyzenGPS();
+</script>
+
+<script type="module" src="js/scan.js"></script>
+
+</body>
+</html>

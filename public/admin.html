@@ -959,9 +959,10 @@ footer span { color:var(--gold); }
 }
 </style>
   <link rel="stylesheet" href="css/theme.css?v=20261127">
+  <link rel="stylesheet" href="css/admin-blue.css?v=20261201">
 </head>
 
-<body>
+<body class="myzen-admin">
 
 <header class="topbar">
   <div class="brand">
@@ -988,6 +989,15 @@ footer span { color:var(--gold); }
         Overview
       </a>
 
+      <a class="nav-link" href="#daily-analytics">
+        <span class="nav-icon">DA</span>
+        Daily Analytics
+      </a>
+
+      <a class="nav-link" href="#withdrawals">
+        <span class="nav-icon">WD</span>
+        Withdrawals
+      </a>
       <a class="nav-link" href="#user-management">
         <span class="nav-icon">♙</span>
         User Management
@@ -1074,6 +1084,49 @@ footer span { color:var(--gold); }
 
       <!-- USER MANAGEMENT -->
 
+      <!-- DAILY TRANSACTION ANALYTICS -->
+      <section class="card daily-analytics" id="daily-analytics">
+        <div class="section-heading">
+          <div class="heading-left">
+            <h2>Daily Transaction Analytics</h2>
+            <p class="muted">Deposit, withdrawal and international transfer activity</p>
+          </div>
+          <div class="analytics-ranges">
+            <button type="button" class="secondary active" data-analytics-range="7">7 Days</button>
+            <button type="button" class="secondary" data-analytics-range="30">30 Days</button>
+          </div>
+        </div>
+
+        <div class="analytics-summary">
+          <article class="analytics-card">
+            <span>DEPOSITS</span>
+            <strong id="analyticsDepositCount">0</strong>
+            <small id="analyticsDepositAmounts">THB 0.00 · MMK 0</small>
+          </article>
+          <article class="analytics-card">
+            <span>WITHDRAWALS</span>
+            <strong id="analyticsWithdrawalCount">0</strong>
+            <small id="analyticsWithdrawalAmounts">THB 0.00 · MMK 0</small>
+          </article>
+          <article class="analytics-card">
+            <span>TRANSFERS</span>
+            <strong id="analyticsTransferCount">0</strong>
+            <small id="analyticsTransferAmounts">THB 0.00 · MMK 0</small>
+          </article>
+        </div>
+
+        <div class="analytics-chart-wrap">
+          <h3>Daily Transaction Volume</h3>
+          <div id="dailyAnalyticsChart" class="daily-analytics-chart">
+            <p class="empty">Waiting for transaction data...</p>
+          </div>
+          <div class="analytics-legend">
+            <span><i class="legend-deposit"></i> Deposits</span>
+            <span><i class="legend-withdrawal"></i> Withdrawals</span>
+            <span><i class="legend-transfer"></i> Transfers</span>
+          </div>
+        </div>
+      </section>
       <section class="card" id="user-management">
 
         <div class="section-heading">
@@ -1311,6 +1364,23 @@ footer span { color:var(--gold); }
 
       <!-- PAYMENT METHOD SETTINGS -->
 
+      <section class="card" id="withdrawals">
+        <div class="section-heading">
+          <div>
+            <h2>Bank Withdrawals</h2>
+            <p class="muted">Review bank withdrawal requests and confirm payout before approval.</p>
+          </div>
+          <button id="refreshWithdrawals" class="secondary" type="button">
+            Refresh Withdrawals
+          </button>
+        </div>
+
+        <div id="withdrawalMessage" class="message" role="status" aria-live="polite"></div>
+
+        <div id="withdrawalList" class="empty">
+          Loading withdrawal requests...
+        </div>
+      </section>
       <section class="card" id="payment-settings">
 
         <div class="section-heading">
@@ -1489,7 +1559,7 @@ footer span { color:var(--gold); }
 
 </div>
 
-<script type="module" src="js/admin.js?v=20261125"></script>
+<script type="module" src="js/admin.js?v=20261201-analytics"></script>
 
 <script src="js/language.js?v=20261127-global"></script>
 </body>

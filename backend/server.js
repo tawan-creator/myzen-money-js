@@ -1165,6 +1165,11 @@ app.use(
 
 
 // ==========================================
+
+// WITHDRAWAL ROUTES
+const createWithdrawRoutes = require('./withdraw-routes');
+app.use('/api', createWithdrawRoutes({ db, FieldValue, authMiddleware: requireAuth }));
+
 // USER TRANSACTION HISTORY
 // GET /api/history/my
 // ==========================================

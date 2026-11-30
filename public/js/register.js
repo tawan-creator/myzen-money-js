@@ -1,4 +1,5 @@
 ﻿
+
 import { auth, db } from "./firebase.js";
 
 import {
@@ -34,7 +35,12 @@ const nrcInput = document.getElementById("nrc");
 const phoneInput = document.getElementById("phone");
 const emailInput = document.getElementById("email");
 const passwordInput = document.getElementById("password");
-const confirmPasswordInput = document.getElementById("confirmPassword");
+const confirmPasswordInput =
+  document.getElementById("confirmPassword");
+
+// ==========================================
+// MESSAGE
+// ==========================================
 
 function showMessage(text, type = "error") {
   if (!message) return;
@@ -54,6 +60,48 @@ function setLoading(loading, text) {
 }
 
 // ==========================================
+// ERROR MESSAGES
+// ==========================================
+
+function getErrorMessage(error) {
+  const errors = {
+    "auth/invalid-email":
+      "Invalid email address.",
+
+    "auth/email-already-in-use":
+      "This email is already registered.",
+
+    "auth/weak-password":
+      "Password must contain at least 6 characters.",
+
+    "auth/invalid-credential":
+      "Existing account found, but password is incorrect.",
+
+    "auth/wrong-password":
+      "Incorrect password.",
+
+    "auth/too-many-requests":
+      "Too many attempts. Please try again later.",
+
+    "auth/network-request-failed":
+      "Network error. Check your internet connection.",
+
+    "auth/operation-not-allowed":
+      "Email and password registration is not enabled.",
+
+    "permission-denied":
+      "Firestore permission denied. Please check Firestore Rules.",
+
+    "unavailable":
+      "Firestore is temporarily unavailable. Please try again."
+  };
+
+  return errors[error.code] ||
+    error.message ||
+    "Unknown error.";
+}
+
+// ==========================================
 // REGISTER
 // ==========================================
 
@@ -61,15 +109,22 @@ if (form) {
   form.addEventListener("submit", async (event) => {
     event.preventDefault();
 
-    if (registerBtn.disabled) return;
+    if (registerBtn?.disabled) return;
 
-    const country = countryInput.value.trim();
-    const name = nameInput.value.trim();
-    const nrc = nrcInput.value.trim();
-    const phone = phoneInput.value.trim();
-    const email = emailInput.value.trim().toLowerCase();
-    const password = passwordInput.value;
-    const confirmPassword = confirmPasswordInput.value;
+    const country = countryInput?.value.trim() || "";
+    const name = nameInput?.value.trim() || "";
+    const nrc = nrcInput?.value.trim() || "";
+    const phone = phoneInput?.value.trim() || "";
+    const email =
+      emailInput?.value.trim().toLowerCase() || "";
+
+    const password = passwordInput?.value || "";
+    const confirmPassword =
+      confirmPasswordInput?.value || "";
+
+    // ======================================
+    // VALIDATION
+    // ======================================
 
     if (!["Thailand", "Myanmar"].includes(country)) {
       showMessage("Please select a valid country.");
@@ -107,25 +162,38 @@ if (form) {
     }
 
     setLoading(true);
-    showMessage("Setting up your MYZEN MONEY account...", "success");
+    showMessage(
+      "Setting up your MYZEN MONEY account...",
+      "success"
+    );
 
     let user = null;
     let registrationStep = "Starting registration";
 
     try {
-      // 1. CREATE ACCOUNT OR RECOVER EXISTING ACCOUNT
+
+      // ====================================
+      // 1. CREATE ACCOUNT OR RECOVER ACCOUNT
+      // ====================================
+
+      registrationStep = "Creating Firebase Authentication account";
 
       try {
-        const credential = await createUserWithEmailAndPassword(
-          auth,
-          email,
-          password
-        );
+        const credential =
+          await createUserWithEmailAndPassword(
+            auth,
+            email,
+            password
+          );
 
         user = credential.user;
 
       } catch (createError) {
-        if (createError.code !== "auth/email-already-in-use") {
+
+        if (
+          createError.code !==
+          "auth/email-already-in-use"
+        ) {
           throw createError;
         }
 
@@ -134,36 +202,62 @@ if (form) {
           "success"
         );
 
-        const credential = await signInWithEmailAndPassword(
-          auth,
-          email,
-          password
-        );
+        registrationStep =
+          "Signing in to existing account";
+
+        const credential =
+          await signInWithEmailAndPassword(
+            auth,
+            email,
+            password
+          );
 
         user = credential.user;
       }
 
+      if (!user || !auth.currentUser) {
+        throw new Error(
+          "Firebase Authentication user is unavailable."
+        );
+      }
+
+      // ====================================
       // 2. CHECK EXISTING PROFILE
+      // ====================================
 
       const userRef = doc(db, "users", user.uid);
 
-      registrationStep = "Checking existing profile (getDoc)";
+      registrationStep =
+        "Checking existing profile (getDoc)";
 
       const profileSnapshot = await getDoc(userRef);
 
-      if (profileSnapshot.exists()) {
-        await signOut(auth);
+      const existingProfileData = profileSnapshot.exists() ? profileSnapshot.data() : {};
 
+      const existingProfileKeys = Object.keys(existingProfileData).sort();
+
+      const recoveringPresenceOnlyProfile =
+        profileSnapshot.exists() &&
+        existingProfileKeys.length === 1 &&
+        existingProfileKeys[0] === "lastSeenAt";
+
+      if (profileSnapshot.exists() && !recoveringPresenceOnlyProfile) {
+        await signOut(auth);
         showMessage(
           "Your account profile already exists. Please use Login.",
           "success"
         );
-
         setLoading(false);
         return;
       }
 
+      console.log("MYZEN PROFILE RECOVERY:", recoveringPresenceOnlyProfile);
+      // ====================================
       // 3. UPDATE DISPLAY NAME
+      // ====================================
+
+      registrationStep =
+        "Updating Firebase display name";
 
       if (!user.displayName) {
         await updateProfile(user, {
@@ -171,12 +265,30 @@ if (form) {
         });
       }
 
-      // 4. CREATE PROFILE DATA
+      // ====================================
+      // 4. REFRESH AUTH TOKEN
+      // ====================================
+
+      registrationStep =
+        "Refreshing Firebase Auth token";
+
+      await reload(user);
+      await getIdToken(user, true);
+
+      const tokenResult =
+        await getIdTokenResult(user, true);
+
+      // ====================================
+      // 5. CREATE USER PROFILE DATA
+      // ====================================
+
+      const profileEmail =
+        user.email?.toLowerCase() || email;
 
       const userProfile = {
         uid: user.uid,
         name: name,
-        email: user.email,
+        email: profileEmail,
         country: country,
         nrc: nrc,
         phone: phone,
@@ -186,40 +298,110 @@ if (form) {
         updatedAt: serverTimestamp()
       };
 
-      // 5. FIREBASE AUTH DIAGNOSTIC
+      // ====================================
+      // 6. REGISTRATION DIAGNOSTIC
+      // ====================================
 
-      registrationStep = "Checking Firebase Auth Token";
-
-      const tokenResult = await getIdTokenResult(user, true);
-
-      console.log("MYZEN REGISTER DIAGNOSTIC", {
+      const diagnostic = {
         authUserExists: !!auth.currentUser,
-        currentUserMatches: auth.currentUser?.uid === user.uid,
-        profileUidMatches: userProfile.uid === user.uid,
-        documentIdMatches: userRef.id === user.uid,
-        emailIsString: typeof userProfile.email === "string",
-        statusIsCorrect: userProfile.status === "unverified",
-        balanceIsCorrect: userProfile.balance === 0,
-        tokenHasEmail: typeof tokenResult.claims.email === "string",
+
+        currentUserMatches:
+          auth.currentUser?.uid === user.uid,
+
+        profileUidMatches:
+          userProfile.uid === user.uid,
+
+        documentIdMatches:
+          userRef.id === user.uid,
+
+        emailIsString:
+          typeof userProfile.email === "string",
+
+        statusIsCorrect:
+          userProfile.status === "unverified",
+
+        balanceIsCorrect:
+          userProfile.balance === 0,
+
+        tokenHasEmail:
+          typeof tokenResult.claims.email === "string",
+
         emailClaimMatches:
-          userProfile.email === tokenResult.claims.email,
+          userProfile.email ===
+          tokenResult.claims.email?.toLowerCase(),
+
         emailVerified:
-          tokenResult.claims.email_verified === true
-      });
+          tokenResult.claims.email_verified === true,
 
-      // 6. CREATE FIRESTORE PROFILE
+        authEmail:
+          user.email,
 
-      registrationStep = "Creating user profile (setDoc)";
+        profileEmail:
+          userProfile.email,
 
-      await setDoc(userRef, userProfile);
+        tokenEmail:
+          tokenResult.claims.email || null,
 
-      // 7. EMAIL VERIFICATION
+        tokenEmailVerified:
+          tokenResult.claims.email_verified
+      };
+
+      console.log(
+        "MYZEN REGISTER DIAGNOSTIC:\n" +
+        JSON.stringify(diagnostic, null, 2)
+      );
+
+      // ====================================
+      // 7. VALIDATE BEFORE FIRESTORE CREATE
+      // ====================================
+
+      registrationStep =
+        "Validating registration data";
+
+      if (
+        !diagnostic.authUserExists ||
+        !diagnostic.currentUserMatches ||
+        !diagnostic.profileUidMatches ||
+        !diagnostic.documentIdMatches ||
+        !diagnostic.emailIsString ||
+        !diagnostic.statusIsCorrect ||
+        !diagnostic.balanceIsCorrect ||
+        !diagnostic.tokenHasEmail ||
+        !diagnostic.emailClaimMatches
+      ) {
+        throw new Error(
+          "Registration diagnostic validation failed. Check MYZEN REGISTER DIAGNOSTIC."
+        );
+      }
+
+      // ====================================
+      // 8. CREATE FIRESTORE PROFILE
+      // ====================================
+
+      registrationStep =
+        "Creating user profile (setDoc)";
+
+      await setDoc(userRef, userProfile, { merge: true });
+
+      console.log(
+        "MYZEN PROFILE CREATED SUCCESSFULLY:",
+        user.uid
+      );
+
+      // ====================================
+      // 9. EMAIL VERIFICATION
+      // ====================================
+
+      registrationStep =
+        "Sending email verification";
 
       if (user.emailVerified) {
+
         await reload(user);
         await getIdToken(user, true);
 
-        registrationStep = "Updating profile status (updateDoc)";
+        registrationStep =
+          "Updating profile status (updateDoc)";
 
         await updateDoc(userRef, {
           status: "pending",
@@ -236,12 +418,17 @@ if (form) {
         }, 2000);
 
       } else {
+
         const actionCodeSettings = {
-          url: "https://www.myzenmoney.app/verify-email.html",
+          url:
+            "https://www.myzenmoney.app/verify-email.html",
           handleCodeInApp: true
         };
 
-        await sendEmailVerification(user, actionCodeSettings);
+        await sendEmailVerification(
+          user,
+          actionCodeSettings
+        );
 
         showMessage(
           "Verification email sent. Please check your Gmail and click the verification link. Keep this browser open.",
@@ -249,54 +436,49 @@ if (form) {
         );
 
         form.reset();
-        setLoading(true, "Verification Email Sent");
+
+        setLoading(
+          true,
+          "Verification Email Sent"
+        );
       }
 
     } catch (error) {
-      console.error("REGISTRATION / PROFILE ERROR:", error);
 
-      console.error("REGISTRATION ERROR DETAILS:", {
-        step: registrationStep,
-        code: error.code || "unknown",
-        message: error.message || "Unknown error"
-      });
+      // ====================================
+      // 10. ERROR DIAGNOSTIC
+      // ====================================
+
+      console.error(
+        "REGISTRATION / PROFILE ERROR:",
+        error
+      );
+
+      console.error(
+        "REGISTRATION ERROR DETAILS:",
+        {
+          step: registrationStep,
+          code: error.code || "unknown",
+          message: error.message || "Unknown error",
+          currentUserExists: !!auth.currentUser,
+          currentUserUid:
+            auth.currentUser?.uid || null
+        }
+      );
+
+      // Do not delete Firebase Authentication account.
+      // User can retry profile setup with the same account.
 
       if (auth.currentUser) {
         try {
           await signOut(auth);
         } catch (signOutError) {
-          console.error("SIGN OUT ERROR:", signOutError);
+          console.error(
+            "SIGN OUT ERROR:",
+            signOutError
+          );
         }
       }
-
-      const errors = {
-        "auth/invalid-email":
-          "Invalid email address.",
-
-        "auth/email-already-in-use":
-          "This email is already registered.",
-
-        "auth/weak-password":
-          "Password must contain at least 6 characters.",
-
-        "auth/invalid-credential":
-          "Existing account found, but password is incorrect.",
-
-        "auth/wrong-password":
-          "Incorrect password.",
-
-        "auth/too-many-requests":
-          "Too many attempts. Please try again later.",
-
-        "auth/network-request-failed":
-          "Network error. Check your internet connection.",
-
-        "permission-denied":
-          "Firestore permission denied. Please check Firestore Rules.",
-
-        "unavailable":
-          "Firestore is temporarily unavailable. Please try again."
-      };
 
       showMessage(
         "Failed at: " +
@@ -304,7 +486,7 @@ if (form) {
         " | " +
         (error.code || "unknown") +
         " | " +
-        (errors[error.code] || error.message || "Unknown error")
+        getErrorMessage(error)
       );
 
       setLoading(false);
@@ -319,7 +501,7 @@ if (form) {
 window.togglePassword = function (id, button) {
   const input = document.getElementById(id);
 
-  if (!input) return;
+  if (!input || !button) return;
 
   if (input.type === "password") {
     input.type = "text";
@@ -329,3 +511,4 @@ window.togglePassword = function (id, button) {
     button.textContent = "SHOW";
   }
 };
+

@@ -1,0 +1,328 @@
+
+// ==========================================
+// USER TRANSACTION HISTORY
+// GET /api/history/my
+// ==========================================
+
+app.get(
+  "/api/history/my",
+  requireAuth,
+  async (req, res) => {
+    try {
+      const uid = req.user.uid;
+
+      const [
+        ledgerSnap,
+        depositSnap,
+        internationalSnap
+      ] = await Promise.all([
+        db.collection("walletLedger")
+          .where("uid", "==", uid)
+          .limit(200)
+          .get(),
+
+        db.collection("depositRequests")
+          .where("uid", "==", uid)
+          .limit(100)
+          .get(),
+
+        db.collection("internationalTransfers")
+          .where("senderUid", "==", uid)
+          .limit(100)
+          .get()
+      ]);
+
+      const transactions = [];
+
+      const depositLedgerReferences = new Set();
+      const internationalLedgerReferences = new Set();
+
+      // ==========================================
+      // INTERNATIONAL TRANSFER LOOKUP
+      // ==========================================
+
+      const internationalTransferMap = new Map();
+
+      internationalSnap.forEach((doc) => {
+        internationalTransferMap.set(doc.id, doc.data());
+      });
+
+      // ==========================================
+      // WALLET LEDGER
+      // ==========================================
+
+      ledgerSnap.forEach((doc) => {
+        const data = doc.data();
+
+        const referenceId =
+          data.referenceId ||
+          data.transferId ||
+          "";
+
+        let type = String(data.type || "").toLowerCase();
+
+        if (!type && data.transferId) {
+          type = "wallet_transfer";
+        }
+
+        if (!type) {
+          type = "transaction";
+        }
+
+        // Detect international refund
+        const isInternationalRefund =
+          type === "international_transfer_refund" ||
+          (
+            doc.id.startsWith("international_") &&
+            doc.id.endsWith("_REFUND")
+          );
+
+        if (isInternationalRefund) {
+          type = "international_transfer_refund";
+        }
+
+        // Deposit reference tracking
+        if (type === "deposit") {
+          if (referenceId) {
+            depositLedgerReferences.add(referenceId);
+          }
+        }
+
+        // International transfer reference tracking
+        const isInternational =
+          type.includes("international") ||
+          doc.id.startsWith("international_");
+
+        let originalTransfer = null;
+
+        if (isInternational) {
+          if (referenceId) {
+            internationalLedgerReferences.add(referenceId);
+          }
+
+          if (data.transferId) {
+            internationalLedgerReferences.add(data.transferId);
+          }
+
+          const internationalId = doc.id
+            .replace(/^international_/, "")
+            .replace(/_(DEBIT|REFUND)$/, "");
+
+          if (internationalId !== doc.id) {
+            internationalLedgerReferences.add(internationalId);
+          }
+
+          // Find original transfer
+          originalTransfer =
+            internationalTransferMap.get(referenceId) ||
+            internationalTransferMap.get(data.transferId || "") ||
+            internationalTransferMap.get(internationalId) ||
+            null;
+        }
+
+        // ==========================================
+        // STATUS
+        // ==========================================
+
+        let historyStatus = data.status || "completed";
+
+        if (isInternational) {
+          if (isInternationalRefund) {
+            historyStatus = "rejected";
+          } else {
+            historyStatus =
+              originalTransfer?.status ||
+              data.status ||
+              "pending";
+          }
+        }
+
+        // ==========================================
+        // TRANSACTION DATA
+        // ==========================================
+
+        transactions.push({
+          id: doc.id,
+          referenceId,
+
+          type,
+          direction: data.direction || "",
+
+          amount: Number(data.amount || 0),
+          currency: data.currency || "",
+
+          // International transfer details
+          sendAmount: Number(
+            originalTransfer?.sendAmount ?? data.amount ?? 0
+          ),
+
+          sendCurrency:
+            originalTransfer?.sendCurrency ||
+            data.currency ||
+            "",
+
+          receiveAmount: Number(
+            originalTransfer?.receiveAmount || 0
+          ),
+
+          receiveCurrency:
+            originalTransfer?.receiveCurrency || "",
+
+          exchangeRate:
+            originalTransfer?.exchangeRate ?? null,
+
+          senderName:
+            originalTransfer?.senderName || "",
+
+          recipientName:
+            originalTransfer?.recipientName || "",
+
+          recipientBank:
+            originalTransfer?.recipientBank || "",
+
+          accountNumber:
+            originalTransfer?.accountNumber || "",
+
+          recipientPhone:
+            originalTransfer?.recipientPhone || "",
+
+          fromCountry:
+            originalTransfer?.fromCountry || "",
+
+          toCountry:
+            originalTransfer?.toCountry || "",
+
+          note:
+            originalTransfer?.note || "",
+
+          // Balance information
+          balanceBefore: data.balanceBefore ?? null,
+          balanceAfter: data.balanceAfter ?? null,
+
+          status: historyStatus,
+
+          counterpartyUid:
+            data.counterpartyUid || "",
+
+          createdAt: historyDateToISO(
+            originalTransfer?.createdAt || data.createdAt
+          )
+        });
+      });
+
+      // ==========================================
+      // DEPOSIT REQUESTS
+      // ==========================================
+
+      depositSnap.forEach((doc) => {
+        if (depositLedgerReferences.has(doc.id)) {
+          return;
+        }
+
+        const data = doc.data();
+
+        transactions.push({
+          id: doc.id,
+          referenceId: doc.id,
+
+          type: "deposit",
+          direction: "credit",
+
+          amount: Number(data.amount || 0),
+          currency: data.currency || "",
+
+          status: data.status || "pending",
+
+          methodName: data.methodName || "",
+
+          createdAt: historyDateToISO(data.createdAt)
+        });
+      });
+
+      // ==========================================
+      // INTERNATIONAL TRANSFERS
+      // ==========================================
+
+      internationalSnap.forEach((doc) => {
+        if (internationalLedgerReferences.has(doc.id)) {
+          return;
+        }
+
+        const data = doc.data();
+
+        transactions.push({
+          id: doc.id,
+          referenceId: doc.id,
+
+          type: "international_transfer",
+          direction: "debit",
+
+          amount: Number(data.sendAmount || 0),
+          currency: data.sendCurrency || "",
+
+          sendAmount: Number(data.sendAmount || 0),
+          sendCurrency: data.sendCurrency || "",
+
+          receiveAmount: Number(data.receiveAmount || 0),
+          receiveCurrency: data.receiveCurrency || "",
+
+          exchangeRate: data.exchangeRate ?? null,
+
+          senderName: data.senderName || "",
+          recipientName: data.recipientName || "",
+
+          recipientBank: data.recipientBank || "",
+          accountNumber: data.accountNumber || "",
+          recipientPhone: data.recipientPhone || "",
+
+          fromCountry: data.fromCountry || "",
+          toCountry: data.toCountry || "",
+
+          note: data.note || "",
+
+          status: data.status || "pending",
+
+          createdAt: historyDateToISO(data.createdAt)
+        });
+      });
+
+      // ==========================================
+      // SORT NEWEST FIRST
+      // ==========================================
+
+      transactions.sort((a, b) => {
+        const dateA = a.createdAt
+          ? new Date(a.createdAt).getTime()
+          : 0;
+
+        const dateB = b.createdAt
+          ? new Date(b.createdAt).getTime()
+          : 0;
+
+        return dateB - dateA;
+      });
+
+      // ==========================================
+      // RESPONSE
+      // ==========================================
+
+      return res.json({
+        success: true,
+        count: transactions.length,
+        transactions
+      });
+
+    } catch (error) {
+      console.error(
+        "MYZEN HISTORY API ERROR:",
+        error
+      );
+
+      return sendError(
+        res,
+        500,
+        "Unable to load transaction history."
+      );
+    }
+  }
+);

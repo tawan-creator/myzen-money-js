@@ -1,0 +1,589 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+  <script>
+    (() => {
+      try {
+        const saved = JSON.parse(
+          localStorage.getItem("myzen_settings") || "{}"
+        );
+
+        const theme =
+          saved.theme ||
+          localStorage.getItem("myzen_theme") ||
+          "light";
+
+        const valid = theme === "dark" ? "dark" : "light";
+
+        document.documentElement.dataset.theme = valid;
+        document.documentElement.style.colorScheme = valid;
+      } catch (error) {
+        document.documentElement.dataset.theme = "light";
+      }
+    })();
+  </script>
+
+  <meta name="theme-color" content="#080f1e">
+  <meta
+    name="description"
+    content="MYZEN MONEY Secure Wallet Deposit"
+  >
+
+  <title>Deposit | MYZEN MONEY</title>
+
+  <link rel="stylesheet" href="css/theme.css?v=20261127">
+
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+
+    :root {
+      --bg: #080f1e;
+      --panel: #111d32;
+      --gold: #e8bd68;
+      --gold2: #f6d995;
+      --text: #f5f6fa;
+      --muted: #9eabc0;
+      --border: rgba(232,189,104,.2);
+      --green: #36d399;
+      --red: #ff7777;
+    }
+
+    body {
+      margin: 0;
+      padding: 25px 18px 50px;
+      min-height: 100vh;
+      background:
+        radial-gradient(
+          ellipse at 50% -15%,
+          #253b5e 0%,
+          transparent 55%
+        ),
+        var(--bg);
+      color: var(--text);
+      font-family: Inter, Arial, sans-serif;
+    }
+
+    .container {
+      max-width: 760px;
+      margin: 0 auto;
+    }
+
+    .topbar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 25px;
+      padding: 5px 2px;
+    }
+
+    .brand {
+      font-size: 22px;
+      font-weight: 900;
+      letter-spacing: 1.5px;
+      color: var(--gold);
+    }
+
+    button {
+      border: 0;
+      border-radius: 11px;
+      padding: 12px 17px;
+      font-size: 14px;
+      font-weight: 800;
+      cursor: pointer;
+      transition: .2s ease;
+    }
+
+    button:active {
+      transform: scale(.97);
+    }
+
+    button:disabled {
+      opacity: .55;
+      cursor: not-allowed;
+    }
+
+    .secondary {
+      background: #23344e;
+      border: 1px solid #40516a;
+      color: #e8edf5;
+    }
+
+    .secondary:hover {
+      border-color: var(--gold);
+      color: var(--gold2);
+    }
+
+    .card {
+      position: relative;
+      background: linear-gradient(145deg, #15243c, #101a2d);
+      padding: 25px;
+      margin-bottom: 20px;
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      box-shadow: 0 15px 40px rgba(0,0,0,.22);
+      overflow: hidden;
+    }
+
+    .card h1 {
+      font-size: 27px;
+      margin: 0 0 10px;
+      color: var(--gold2);
+    }
+
+    .card h2 {
+      font-size: 19px;
+      margin: 0 0 16px;
+      color: var(--gold2);
+    }
+
+    .muted {
+      color: var(--muted);
+      font-size: 14px;
+      line-height: 1.7;
+    }
+
+    .balance {
+      margin-top: 20px;
+      padding: 25px;
+      border-radius: 17px;
+      border: 1px solid rgba(232,189,104,.4);
+      background:
+        radial-gradient(
+          circle at top right,
+          rgba(232,189,104,.2),
+          transparent 55%
+        ),
+        linear-gradient(120deg, #1b3150, #101b30);
+    }
+
+    .balance strong {
+      display: block;
+      margin: 10px 0;
+      color: var(--gold2);
+      font-size: 34px;
+      font-weight: 900;
+      letter-spacing: .5px;
+    }
+
+    .balance .muted {
+      font-size: 13px;
+    }
+
+    label {
+      display: block;
+      font-size: 13px;
+      font-weight: 800;
+      color: #e6c982;
+      margin: 18px 0 8px;
+      letter-spacing: .3px;
+    }
+
+    input,
+    select,
+    textarea {
+      display: block;
+      width: 100%;
+      border: 1px solid #34445e;
+      border-radius: 11px;
+      padding: 14px;
+      background: #0b1527;
+      color: #fff;
+      font-size: 15px;
+      outline: none;
+      transition: .2s;
+    }
+
+    input::placeholder,
+    textarea::placeholder {
+      color: #738198;
+    }
+
+    input:focus,
+    select:focus,
+    textarea:focus {
+      border-color: var(--gold);
+      box-shadow: 0 0 0 3px rgba(232,189,104,.12);
+    }
+
+    input[type="file"] {
+      padding: 12px;
+      cursor: pointer;
+      color: var(--muted);
+    }
+
+    input[type="file"]::file-selector-button {
+      background: #263953;
+      color: var(--gold2);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 9px 12px;
+      margin-right: 12px;
+      cursor: pointer;
+      font-weight: 700;
+    }
+
+    textarea {
+      min-height: 95px;
+      resize: vertical;
+    }
+
+    .primary {
+      width: 100%;
+      margin-top: 20px;
+      padding: 16px;
+      background: linear-gradient(110deg, #d9a94d, #f5d991);
+      color: #172033;
+      font-size: 15px;
+      font-weight: 900;
+      border-radius: 12px;
+      box-shadow: 0 7px 20px rgba(232,189,104,.16);
+    }
+
+    .primary:hover {
+      filter: brightness(1.08);
+      box-shadow: 0 9px 25px rgba(232,189,104,.25);
+    }
+
+    .payment-box {
+      margin-top: 16px;
+      padding: 19px;
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      background: linear-gradient(145deg, #192b46, #101c30);
+      color: #dce5f2;
+      line-height: 1.8;
+      overflow-wrap: anywhere;
+    }
+
+    .file-preview {
+      display: none;
+      max-width: 100%;
+      max-height: 280px;
+      margin-top: 14px;
+      border-radius: 13px;
+      border: 1px solid var(--border);
+      object-fit: contain;
+      background: #0b1527;
+    }
+
+    .message {
+      margin-top: 14px;
+      padding: 0;
+      font-size: 14px;
+      line-height: 1.7;
+      overflow-wrap: anywhere;
+    }
+
+    .message.error {
+      color: var(--red);
+    }
+
+    .message.success {
+      color: var(--green);
+    }
+
+    #paymentMethod {
+      cursor: pointer;
+    }
+
+    .footer {
+      text-align: center;
+      color: #718099;
+      font-size: 12px;
+      padding: 12px 0 20px;
+    }
+
+    @media (max-width: 520px) {
+      body {
+        padding: 14px 12px 35px;
+      }
+
+      .container {
+        width: 100%;
+      }
+
+      .card {
+        padding: 19px;
+        border-radius: 16px;
+        margin-bottom: 15px;
+      }
+
+      .card h1 {
+        font-size: 23px;
+      }
+
+      .card h2 {
+        font-size: 17px;
+      }
+
+      .brand {
+        font-size: 19px;
+      }
+
+      .balance {
+        padding: 20px;
+      }
+
+      .balance strong {
+        font-size: 29px;
+      }
+    }
+  
+/* MYZEN MONEY PREMIUM GOLD BLACK DEPOSIT DESIGN */
+:root {
+  --bg: #080808;
+  --panel: #141414;
+  --gold: #d6ad55;
+  --gold2: #f0d58e;
+  --text: #ead9ad;
+  --muted: #b6a77f;
+  --border: rgba(214,173,85,.32);
+  --green: #36d399;
+  --red: #ff7777;
+}
+
+body {
+  background:
+    radial-gradient(ellipse at 50% -15%, rgba(214,173,85,.13), transparent 55%),
+    #080808 !important;
+  color: var(--text) !important;
+}
+
+.topbar {
+  padding: 14px 4px 20px;
+}
+
+.brand {
+  color: var(--gold2) !important;
+  text-shadow: 0 0 20px rgba(214,173,85,.2);
+}
+
+.secondary {
+  background: #19160f !important;
+  border: 1px solid #705522 !important;
+  color: var(--gold2) !important;
+}
+
+.card {
+  background: linear-gradient(145deg, #191919, #101010) !important;
+  border: 1px solid rgba(214,173,85,.28) !important;
+  border-radius: 22px !important;
+  box-shadow: 0 16px 42px rgba(0,0,0,.45), inset 0 1px rgba(255,255,255,.025);
+}
+
+.card h1,
+.card h2 {
+  color: var(--gold2) !important;
+}
+
+.muted {
+  color: var(--muted) !important;
+}
+
+.balance {
+  background:
+    radial-gradient(circle at top right, rgba(214,173,85,.22), transparent 58%),
+    linear-gradient(130deg, #211b10, #111111) !important;
+  border: 1px solid rgba(214,173,85,.55) !important;
+  box-shadow: 0 10px 30px rgba(0,0,0,.3);
+}
+
+.balance strong {
+  color: var(--gold2) !important;
+}
+
+label {
+  color: var(--gold2) !important;
+}
+
+input, select, textarea {
+  background: #0b0b0b !important;
+  color: #f0e4c5 !important;
+  border: 1px solid #514124 !important;
+  border-radius: 12px !important;
+}
+
+input:focus, select:focus, textarea:focus {
+  border-color: var(--gold) !important;
+  box-shadow: 0 0 0 3px rgba(214,173,85,.13) !important;
+}
+
+.payment-box {
+  background: linear-gradient(145deg, #211b10, #141414) !important;
+  border: 1px solid rgba(214,173,85,.4) !important;
+  border-radius: 17px !important;
+  color: var(--text) !important;
+  box-shadow: inset 0 1px rgba(255,255,255,.025);
+}
+
+.primary {
+  background: linear-gradient(110deg, #b98b35, #f0d58e, #c99b43) !important;
+  color: #171109 !important;
+  border: 1px solid #e4c477 !important;
+  border-radius: 13px !important;
+  box-shadow: 0 8px 24px rgba(214,173,85,.2);
+}
+
+.primary:hover {
+  filter: brightness(1.1);
+  transform: translateY(-1px);
+}
+
+.file-preview {
+  border: 1px solid rgba(214,173,85,.5) !important;
+  background: #0b0b0b !important;
+}
+
+.footer {
+  color: #8e805e !important;
+}
+
+@media (max-width: 520px) {
+  .card {
+    border-radius: 18px !important;
+  }
+}
+</style>
+</head>
+
+<body>
+  <main class="container">
+
+    <header class="topbar">
+      <div class="brand">MYZEN MONEY</div>
+
+      <button
+        class="secondary"
+        id="logoutBtn"
+        type="button"
+      >
+        Logout
+      </button>
+    </header>
+
+    <!-- WALLET BALANCE -->
+
+    <section class="card">
+      <h1>Wallet Deposit</h1>
+
+      <div class="balance">
+        <span class="muted">YOUR CURRENT BALANCE</span>
+
+        <strong id="currentBalance">Loading...</strong>
+
+        <span class="muted" id="accountCountry">
+          Loading account...
+        </span>
+      </div>
+    </section>
+
+    <!-- PAYMENT QR CODE -->
+
+    <section class="card">
+      <h2>Payment Information</h2>
+
+      <label for="paymentMethod">
+        PAYMENT METHOD
+      </label>
+
+      <select id="paymentMethod" required>
+        <option value="">
+          Loading payment methods...
+        </option>
+      </select>
+
+      <div
+        id="paymentInformation"
+        class="payment-box"
+      >
+        Select a payment method to view QR code.
+      </div>
+    </section>
+
+    <!-- DEPOSIT FORM -->
+
+    <section class="card">
+      <h2>Submit Deposit Request</h2>
+
+      <form id="depositForm">
+
+        <label for="depositAmount">
+          DEPOSIT AMOUNT
+        </label>
+
+        <input
+          id="depositAmount"
+          type="number"
+          min="0.01"
+          step="0.01"
+          placeholder="Enter deposit amount"
+          required
+        >
+
+        <label for="depositNote">
+          NOTE (OPTIONAL)
+        </label>
+
+        <textarea
+          id="depositNote"
+          maxlength="500"
+          placeholder="Additional information..."
+        ></textarea>
+
+        <label for="proofFile">
+          PAYMENT SCREENSHOT
+        </label>
+
+        <input
+          id="proofFile"
+          type="file"
+          accept="image/jpeg,image/png,image/webp"
+          required
+        >
+
+        <img
+          id="proofPreview"
+          class="file-preview"
+          alt="Payment screenshot preview"
+        >
+
+        <button
+          id="depositBtn"
+          class="primary"
+          type="submit"
+        >
+          SUBMIT DEPOSIT REQUEST
+        </button>
+
+        <div
+          id="depositMessage"
+          class="message"
+          role="status"
+          aria-live="polite"
+        ></div>
+
+      </form>
+    </section>
+
+    <footer class="footer">
+      MYZEN MONEY - Secure Digital Wallet
+    </footer>
+
+  </main>
+
+  <script
+    type="module"
+    src="js/deposit.js?v=20261129-qr-download-fix"
+  ></script>
+
+  <script src="js/language.js?v=20261127-global"></script>
+</body>
+</html>
+

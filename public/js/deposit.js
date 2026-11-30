@@ -1,4 +1,4 @@
-
+﻿
 import { auth, db } from "./firebase.js";
 
 import {
@@ -191,23 +191,46 @@ function renderPaymentInformation(method) {
 
   const downloadButton = $("downloadQrCode");
 
-  /* DIRECT QR DOWNLOAD - WEB AND ANDROID WEBVIEW */
+  /* QR DOWNLOAD - BLOB BASED */
 
-  downloadButton.addEventListener("click", () => {
+  downloadButton.addEventListener("click", async () => {
+    if (downloadButton.disabled) return;
+
     downloadButton.disabled = true;
     downloadButton.textContent = "Preparing download...";
 
-    const link = document.createElement("a");
+    try {
+      const response = await fetch(qrUrl);
 
-    link.href = qrUrl;
-    link.download = "MYZEN-MONEY-QR.png";
-    link.rel = "noopener";
+      if (!response.ok) {
+        throw new Error("QR image could not be loaded.");
+      }
 
-    document.body.appendChild(link);
-    link.click();
-    link.remove();
+      const blob = await response.blob();
 
-    downloadButton.textContent = "DOWNLOAD STARTED";
+      if (!blob.type.startsWith("image/")) {
+        throw new Error("Invalid QR image.");
+      }
+
+      const objectUrl = URL.createObjectURL(blob);
+      const link = document.createElement("a");
+
+      link.href = objectUrl;
+      link.download = "MYZEN-MONEY-QR.png";
+
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+
+      setTimeout(() => URL.revokeObjectURL(objectUrl), 5000);
+
+      downloadButton.textContent = "DOWNLOAD STARTED";
+
+    } catch (error) {
+      console.error("QR DOWNLOAD ERROR:", error);
+      window.open(qrUrl, "_blank", "noopener");
+      downloadButton.textContent = "OPENED QR IMAGE";
+    }
 
     setTimeout(() => {
       downloadButton.disabled = false;
@@ -448,3 +471,4 @@ onAuthStateChanged(auth, async (user) => {
     );
   }
 });
+

@@ -41,6 +41,20 @@ service cloud.firestore {
         || (
           signedIn()
           && request.auth.uid == userId
+          && resource.data.keys().hasOnly(["lastSeenAt"])
+          && request.resource.data.uid == userId
+          && request.resource.data.email is string
+          && request.resource.data.status == "unverified"
+          && request.resource.data.balance == 0
+          && request.resource.data.diff(resource.data).affectedKeys()
+            .hasOnly([
+              "uid", "name", "email", "country", "nrc", "phone",
+              "balance", "status", "createdAt", "updatedAt"
+            ])
+        )
+        || (
+          signedIn()
+          && request.auth.uid == userId
           && request.auth.token.email_verified == true
           && resource.data.status == "unverified"
           && request.resource.data.status == "pending"
@@ -221,6 +235,7 @@ service cloud.firestore {
     }
   }
 }
+
 
 
 

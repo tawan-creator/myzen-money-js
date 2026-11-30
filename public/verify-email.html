@@ -1,0 +1,106 @@
+﻿<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#080f1d">
+<title>MYZEN MONEY | Email Verification</title>
+<link rel="stylesheet" href="css/theme.css?v=20261127">
+<style>
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;display:grid;place-items:center;padding:20px;background:#080f1d;color:#f5f7fb;font-family:Arial,sans-serif}
+.card{width:100%;max-width:440px;padding:38px 28px;text-align:center;background:linear-gradient(145deg,#142139,#0d1729);border:1px solid rgba(232,196,119,.25);border-radius:24px;box-shadow:0 25px 80px #0008}
+.brand{font-size:24px;font-weight:900;letter-spacing:2px;color:#f8dfa0}
+h1{font-size:23px;margin:28px 0 12px}
+p{font-size:14px;line-height:1.8;color:#94a3b8}
+#message{color:#f8dfa0;overflow-wrap:anywhere}
+button{width:100%;min-height:48px;margin-top:16px;border:0;border-radius:12px;background:linear-gradient(135deg,#f8dfa0,#d8ad55);color:#172033;font-weight:800;cursor:pointer}
+.spinner{width:20px;height:20px;margin:25px auto;border:3px solid #ffffff30;border-top-color:#f8dfa0;border-radius:50%;animation:spin .8s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+</style>
+</head>
+<body>
+<main class="card">
+  <div class="brand">MYZEN MONEY</div>
+  <div class="spinner" id="spinner"></div>
+  <h1>Email Verification</h1>
+  <p id="message">Checking your email verification status...</p>
+  <button id="loginButton" hidden onclick="location.href='login.html'">Go to Login</button>
+</main>
+
+<script type="module">
+import { auth, db } from "./js/firebase.js";
+import {
+  onAuthStateChanged,
+  reload,
+  getIdToken
+} from "https://www.gstatic.com/firebasejs/11.10.0/firebase-auth.js";
+import {
+  doc,
+  getDoc,
+  updateDoc,
+  serverTimestamp
+} from "https://www.gstatic.com/firebasejs/11.10.0/firebase-firestore.js";
+
+const message = document.getElementById("message");
+const spinner = document.getElementById("spinner");
+const loginButton = document.getElementById("loginButton");
+
+function showLogin(text) {
+  spinner.hidden = true;
+  message.textContent = text;
+  loginButton.hidden = false;
+}
+
+onAuthStateChanged(auth, async (user) => {
+  if (!user) {
+    showLogin("Your verification link has opened. Please log in with the verified Gmail and your password to continue.");
+    return;
+  }
+
+  try {
+    await reload(user);
+
+    if (!user.emailVerified) {
+      showLogin("Your Gmail has not been verified yet. Please open the verification link in your Gmail first.");
+      return;
+    }
+
+    await getIdToken(user, true);
+
+    const userRef = doc(db, "users", user.uid);
+    const snapshot = await getDoc(userRef);
+
+    if (!snapshot.exists()) {
+      showLogin("Your account profile was not found. Please contact MYZEN MONEY support.");
+      return;
+    }
+
+    const profile = snapshot.data();
+
+    if (profile.status === "unverified") {
+      await updateDoc(userRef, {
+        status: "pending",
+        updatedAt: serverTimestamp()
+      });
+    } else if (profile.status === "approved") {
+      message.textContent = "Your account is already approved. Please log in.";
+      setTimeout(() => location.replace("login.html"), 1800);
+      return;
+    } else if (profile.status !== "pending") {
+      showLogin("Your account status needs Admin assistance. Please contact support.");
+      return;
+    }
+
+    message.textContent = "Gmail verified successfully! Your account is now waiting for Admin approval.";
+    setTimeout(() => location.replace("pending.html"), 1800);
+
+  } catch (error) {
+    console.error("EMAIL VERIFICATION HANDLER:", error);
+    showLogin("Verification was completed, but we could not update your account. Please log in again. " + (error.code || ""));
+  }
+});
+</script>
+<script src="js/language.js?v=20261127-global"></script>
+</body>
+</html>

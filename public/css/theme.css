@@ -232,3 +232,473 @@ html[data-theme="dark"] .bottom-nav { background: rgba(17,17,17,.97) !important;
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { transition-duration: .01ms !important; animation-duration: .01ms !important; }
 }
+
+/* =====================================================
+   MYZEN ADMIN DASHBOARD — PREMIUM LILAC DESIGN
+   Admin page only. Existing functionality untouched.
+===================================================== */
+
+body.myzen-admin {
+  --admin-bg: #f6f5fb;
+  --admin-card: #ffffff;
+  --admin-text: #29263a;
+  --admin-muted: #89869a;
+  --admin-border: #eeecf4;
+  --admin-pink: #e9a2d0;
+  --admin-purple: #8d79dc;
+  --admin-shadow: 0 8px 28px rgba(64, 48, 105, .07);
+  background: var(--admin-bg) !important;
+  color: var(--admin-text) !important;
+  font-family: Inter, "Segoe UI", Arial, sans-serif;
+}
+
+body.myzen-admin .topbar {
+  min-height: 76px;
+  padding: 14px 30px;
+  background: #fff !important;
+  border-bottom: 1px solid var(--admin-border) !important;
+  box-shadow: 0 3px 18px rgba(40, 30, 70, .035);
+  color: var(--admin-text) !important;
+}
+
+body.myzen-admin .brand {
+  color: #7561c6 !important;
+  font-size: 21px;
+  font-weight: 850;
+  letter-spacing: 1px;
+}
+
+body.myzen-admin .brand span {
+  color: #e28bc3 !important;
+}
+
+body.myzen-admin .brand small {
+  display: block;
+  margin-top: 4px;
+  color: var(--admin-muted) !important;
+  font-size: 9px;
+  letter-spacing: 2px;
+}
+
+body.myzen-admin .admin-label {
+  color: #8b79c9 !important;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+body.myzen-admin .app-layout {
+  display: grid;
+  grid-template-columns: 245px minmax(0, 1fr);
+  gap: 25px;
+  max-width: 1600px;
+  margin: 0 auto;
+  padding: 25px;
+  background: var(--admin-bg) !important;
+}
+
+body.myzen-admin .sidebar {
+  position: sticky;
+  top: 20px;
+  align-self: start;
+  min-height: calc(100vh - 125px);
+  padding: 24px 16px;
+  border: 1px solid #f0e8f3 !important;
+  border-radius: 22px;
+  background: linear-gradient(160deg, #f9e7f4 0%, #eee9ff 52%, #fff 100%) !important;
+  box-shadow: var(--admin-shadow);
+}
+
+body.myzen-admin .sidebar-label {
+  padding: 5px 12px 17px;
+  color: #9c83b5 !important;
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 1.7px;
+}
+
+body.myzen-admin .sidebar nav {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+body.myzen-admin .nav-link {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 13px 14px;
+  border-radius: 13px;
+  color: #716b83 !important;
+  font-size: 13px;
+  font-weight: 650;
+  transition: .2s ease;
+}
+
+body.myzen-admin .nav-link:hover,
+body.myzen-admin .nav-link.active {
+  background: linear-gradient(110deg, #e9a8d3, #a99bea) !important;
+  color: #fff !important;
+  box-shadow: 0 6px 15px rgba(163, 129, 203, .2);
+}
+
+body.myzen-admin .nav-icon {
+  color: inherit !important;
+}
+
+body.myzen-admin .sidebar-bottom {
+  margin-top: 35px;
+  padding: 16px 12px;
+  border-top: 1px solid rgba(150, 120, 180, .16);
+  color: #756b8c;
+}
+
+body.myzen-admin .sidebar-bottom strong {
+  display: block;
+  color: #9277c8;
+  font-size: 12px;
+  letter-spacing: 1px;
+}
+
+body.myzen-admin .sidebar-bottom small {
+  display: block;
+  margin-top: 7px;
+  color: #9990a8;
+  font-size: 11px;
+  line-height: 1.6;
+}
+
+body.myzen-admin main.container {
+  min-width: 0;
+  width: 100%;
+  max-width: none;
+  padding: 0;
+  background: transparent !important;
+}
+
+body.myzen-admin .welcome {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+  margin-bottom: 24px;
+  padding: 25px 28px;
+  border: 1px solid var(--admin-border);
+  border-radius: 20px;
+  background: #fff !important;
+  box-shadow: var(--admin-shadow);
+}
+
+body.myzen-admin .eyebrow {
+  color: #a48bd0 !important;
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 2px;
+}
+
+body.myzen-admin .welcome h1 {
+  margin: 8px 0;
+  color: #39324e !important;
+  font-size: clamp(23px, 3vw, 31px);
+  font-weight: 800;
+}
+
+body.myzen-admin .welcome .muted,
+body.myzen-admin .muted {
+  color: var(--admin-muted) !important;
+}
+
+body.myzen-admin .stats {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 17px;
+  margin: 0 0 24px;
+}
+
+body.myzen-admin .stat {
+  position: relative;
+  overflow: hidden;
+  min-width: 0;
+  padding: 23px;
+  border: 1px solid var(--admin-border) !important;
+  border-radius: 19px;
+  background: #fff !important;
+  box-shadow: var(--admin-shadow);
+  transition: transform .2s ease, box-shadow .2s ease;
+}
+
+body.myzen-admin .stat:hover {
+  transform: translateY(-3px);
+  box-shadow: 0 13px 30px rgba(64, 48, 105, .11);
+}
+
+body.myzen-admin .stat-icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 43px;
+  height: 43px;
+  margin-bottom: 18px;
+  border-radius: 14px;
+  background: #f6e9f5 !important;
+  color: #a47acb !important;
+  font-size: 19px;
+}
+
+body.myzen-admin .stat:nth-child(2) .stat-icon {
+  background: #fff1e5 !important;
+  color: #e49b63 !important;
+}
+
+body.myzen-admin .stat:nth-child(3) .stat-icon {
+  background: #e8f7f0 !important;
+  color: #54ae88 !important;
+}
+
+body.myzen-admin .stat:nth-child(4) .stat-icon {
+  background: #eeeaff !important;
+  color: #8978d2 !important;
+}
+
+body.myzen-admin .stat-label {
+  color: #9993a8 !important;
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 1.1px;
+}
+
+body.myzen-admin .stat-value {
+  margin: 9px 0 5px;
+  color: #39334d !important;
+  font-size: clamp(23px, 2.5vw, 31px);
+  font-weight: 850;
+}
+
+body.myzen-admin .stat-note {
+  color: #aaa5b5 !important;
+  font-size: 11px;
+}
+
+body.myzen-admin main.container > .card {
+  margin-bottom: 23px;
+  padding: 25px;
+  border: 1px solid var(--admin-border) !important;
+  border-radius: 20px;
+  background: #fff !important;
+  box-shadow: var(--admin-shadow);
+}
+
+body.myzen-admin .section-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 15px;
+  margin-bottom: 20px;
+}
+
+body.myzen-admin .heading-left {
+  display: flex;
+  align-items: center;
+  gap: 13px;
+}
+
+body.myzen-admin .heading-icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 43px;
+  height: 43px;
+  flex: 0 0 43px;
+  border-radius: 14px;
+  background: #f5eafa !important;
+  color: #9876c8 !important;
+}
+
+body.myzen-admin .section-heading h2 {
+  margin: 0 0 5px;
+  color: #403951 !important;
+  font-size: 17px;
+  font-weight: 800;
+}
+
+body.myzen-admin .section-heading p {
+  margin: 0;
+  color: #9993a6 !important;
+  font-size: 12px;
+}
+
+body.myzen-admin button.primary,
+body.myzen-admin button.secondary {
+  min-height: 39px;
+  padding: 10px 16px;
+  border: 0;
+  border-radius: 11px;
+  background: linear-gradient(110deg, #e8a1ce, #9c8ce1) !important;
+  color: #fff !important;
+  font-weight: 750;
+  box-shadow: 0 5px 13px rgba(164, 132, 202, .17);
+  cursor: pointer;
+}
+
+body.myzen-admin button.primary:hover,
+body.myzen-admin button.secondary:hover {
+  filter: brightness(1.04);
+  transform: translateY(-1px);
+}
+
+body.myzen-admin input,
+body.myzen-admin select,
+body.myzen-admin textarea {
+  border: 1px solid #eae6f0 !important;
+  border-radius: 10px !important;
+  background: #fcfbfe !important;
+  color: #39334d !important;
+}
+
+body.myzen-admin input:focus,
+body.myzen-admin select:focus,
+body.myzen-admin textarea:focus {
+  outline: none;
+  border-color: #b39be0 !important;
+  box-shadow: 0 0 0 3px rgba(179, 155, 224, .14);
+}
+
+body.myzen-admin label {
+  color: #777087 !important;
+  font-size: 11px;
+  font-weight: 750;
+  letter-spacing: .5px;
+}
+
+body.myzen-admin .transfer-warning {
+  margin-bottom: 18px;
+  padding: 16px 18px;
+  border: 1px solid #f4dfc6 !important;
+  border-radius: 13px;
+  background: #fff9f1 !important;
+  color: #98764f !important;
+  font-size: 12px;
+  line-height: 1.8;
+}
+
+body.myzen-admin .empty,
+body.myzen-admin .loading,
+body.myzen-admin .empty-transactions {
+  padding: 22px;
+  border: 1px dashed #e8e2ef !important;
+  border-radius: 13px;
+  background: #fcfbfe !important;
+  color: #9993a6 !important;
+}
+
+body.myzen-admin table {
+  width: 100%;
+  border-collapse: separate;
+  border-spacing: 0;
+  overflow: hidden;
+  border-radius: 12px;
+}
+
+body.myzen-admin th {
+  padding: 13px;
+  background: #f7f3fb !important;
+  color: #786b91 !important;
+  font-size: 10px;
+  letter-spacing: .7px;
+  text-align: left;
+}
+
+body.myzen-admin td {
+  padding: 13px;
+  border-bottom: 1px solid #f0edf4;
+  color: #5c566b !important;
+  font-size: 12px;
+}
+
+body.myzen-admin .message {
+  border-radius: 11px;
+}
+
+@media (max-width: 1050px) {
+  body.myzen-admin .app-layout {
+    grid-template-columns: 205px minmax(0, 1fr);
+    gap: 17px;
+    padding: 17px;
+  }
+
+  body.myzen-admin .stats {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 700px) {
+  body.myzen-admin .topbar {
+    padding: 12px 15px;
+  }
+
+  body.myzen-admin .app-layout {
+    display: flex;
+    flex-direction: column;
+    padding: 12px;
+  }
+
+  body.myzen-admin .sidebar {
+    position: static;
+    min-height: 0;
+    padding: 13px;
+  }
+
+  body.myzen-admin .sidebar nav {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  body.myzen-admin .nav-link {
+    padding: 11px 9px;
+    font-size: 11px;
+  }
+
+  body.myzen-admin .sidebar-bottom {
+    display: none;
+  }
+
+  body.myzen-admin .welcome {
+    align-items: flex-start;
+    flex-direction: column;
+    padding: 20px;
+  }
+
+  body.myzen-admin .stats {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+  }
+
+  body.myzen-admin .stat {
+    padding: 16px;
+  }
+
+  body.myzen-admin main.container > .card {
+    padding: 17px;
+  }
+
+  body.myzen-admin .section-heading {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+
+  body.myzen-admin .section-heading button {
+    width: 100%;
+  }
+
+  body.myzen-admin table {
+    display: block;
+    overflow-x: auto;
+    white-space: nowrap;
+  }
+}
+
+@media (max-width: 380px) {
+  body.myzen-admin .stats {
+    grid-template-columns: 1fr;
+  }
+}
+

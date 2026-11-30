@@ -1,0 +1,1110 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#0b0b0b">
+  <title>MYZEN MONEY - Dashboard</title>
+
+  <link rel="stylesheet" href="css/style.css">
+  <link rel="stylesheet" href="css/dashboard.css?v=20261127">
+  <link rel="stylesheet" href="css/theme.css?v=20261127">
+
+  <script>
+    (() => {
+      try {
+        const settings = JSON.parse(localStorage.getItem("myzen_settings") || "{}");
+        const theme = settings.theme || localStorage.getItem("myzen_theme") || "dark";
+        const valid = theme === "light" ? "light" : "dark";
+        document.documentElement.dataset.theme = valid;
+        document.documentElement.style.colorScheme = valid;
+      } catch {
+        document.documentElement.dataset.theme = "dark";
+      }
+    })();
+  </script>
+
+  <style>
+    * { box-sizing: border-box; }
+
+    :root {
+      --gold: #c7a24b;
+      --gold-light: #e4c878;
+      --gold-dark: #98752e;
+    }
+
+    html[data-theme="dark"] {
+      --page-bg: #090909;
+      --card-bg: #151515;
+      --inner-bg: #1c1a16;
+      --text-color: #f4eee0;
+      --muted-color: #b7ad98;
+      --border-color: #493b22;
+      --header-bg: #151515;
+    }
+
+    html[data-theme="light"] {
+      --page-bg: #f5f3ed;
+      --card-bg: #ffffff;
+      --inner-bg: #f8f6f0;
+      --text-color: #191919;
+      --muted-color: #77736a;
+      --border-color: #e6dcc4;
+      --header-bg: #ffffff;
+    }
+
+    body.dashboard-page {
+      margin: 0;
+      min-height: 100vh;
+      padding: 0 0 30px;
+      background: var(--page-bg) !important;
+      color: var(--text-color) !important;
+      font-family: Arial, Helvetica, sans-serif;
+      transition: background .25s, color .25s;
+    }
+
+    .dashboard-container {
+      width: 100%;
+      max-width: 1100px;
+      margin: 0 auto;
+      padding: 20px;
+    }
+
+    .dashboard-header {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+      gap: 5px;
+      background: var(--header-bg) !important;
+      border: 1px solid var(--border-color);
+      padding: 23px 25px;
+      border-radius: 17px;
+      margin-bottom: 25px;
+      box-shadow: 0 5px 20px rgba(0,0,0,.15);
+    }
+
+    .dashboard-logo {
+      color: var(--gold) !important;
+      font-size: 25px;
+      font-weight: 900;
+      letter-spacing: 1.5px;
+      margin: 0;
+    }
+
+    .dashboard-tagline {
+      color: var(--muted-color) !important;
+      font-size: 13px;
+      margin: 0;
+    }
+
+    .balance-card {
+      position: relative;
+      overflow: hidden;
+      background: linear-gradient(135deg,#292115,#17140e) !important;
+      color: #f4eee0 !important;
+      padding: 28px;
+      border: 1px solid var(--gold-dark);
+      border-radius: 20px;
+      margin-bottom: 25px;
+      box-shadow: 0 12px 28px rgba(0,0,0,.2);
+    }
+
+    .balance-card::after {
+      content: "M";
+      position: absolute;
+      right: 20px;
+      bottom: -42px;
+      font-size: 170px;
+      font-weight: 900;
+      color: rgba(228,200,120,.06);
+      pointer-events: none;
+    }
+
+    html[data-theme="light"] .balance-card {
+      background: linear-gradient(135deg,#f0dfb4,#e3c77e) !important;
+      color: #21190a !important;
+    }
+
+    .balance-card h2 {
+      color: inherit !important;
+      font-size: 13px;
+      margin: 0 0 12px;
+      letter-spacing: 1px;
+    }
+
+    .balance-amount {
+      color: var(--gold-light) !important;
+      font-size: 34px;
+      font-weight: 900;
+      overflow-wrap: anywhere;
+      position: relative;
+      z-index: 1;
+    }
+
+    html[data-theme="light"] .balance-amount {
+      color: #76551b !important;
+    }
+
+    .account-status {
+      display: inline-block;
+      margin-top: 15px;
+      padding: 7px 13px;
+      border-radius: 30px;
+      background: rgba(199,162,75,.2);
+      border: 1px solid rgba(199,162,75,.35);
+      color: var(--gold-light) !important;
+      font-size: 12px;
+      font-weight: 700;
+      position: relative;
+      z-index: 1;
+    }
+
+    html[data-theme="light"] .account-status {
+      color: #684b16 !important;
+    }
+
+    .section-heading {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      margin: 30px 0 15px;
+    }
+
+    .section-heading h2 {
+      color: var(--gold) !important;
+      font-size: 20px;
+      margin: 0;
+    }
+
+    .section-heading p {
+      color: var(--muted-color) !important;
+      font-size: 13px;
+      margin: 5px 0 0;
+    }
+
+    .quick-actions {
+      display: grid;
+      grid-template-columns: repeat(4,1fr);
+      gap: 14px;
+    }
+
+    .quick-action {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      min-height: 110px;
+      padding: 15px 8px;
+      border: 1px solid var(--border-color);
+      border-radius: 15px;
+      background: var(--card-bg) !important;
+      color: var(--text-color) !important;
+      text-decoration: none;
+      font-weight: 700;
+      text-align: center;
+      transition: .2s;
+    }
+
+    .quick-action:hover {
+      transform: translateY(-3px);
+      border-color: var(--gold);
+      box-shadow: 0 8px 20px rgba(199,162,75,.12);
+    }
+
+    .quick-icon, .service-icon {
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      width: 43px;
+      height: 43px;
+      border-radius: 13px;
+      font-size: 21px;
+      background: #302616 !important;
+      color: var(--gold-light) !important;
+      flex-shrink: 0;
+    }
+
+    .service-grid {
+      display: grid;
+      grid-template-columns: repeat(3,1fr);
+      gap: 13px;
+    }
+
+    .menu-item {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      min-height: 75px;
+      padding: 14px;
+      border: 1px solid var(--border-color);
+      border-radius: 14px;
+      background: var(--card-bg) !important;
+      color: var(--text-color) !important;
+      text-decoration: none;
+      font-weight: 700;
+      transition: .2s;
+    }
+
+    .menu-item:hover {
+      border-color: var(--gold);
+      transform: translateY(-2px);
+    }
+
+    .service-arrow {
+      margin-left: auto;
+      color: var(--gold) !important;
+      font-size: 22px;
+    }
+
+    .wallet-overview {
+      margin-top: 30px;
+      padding: 22px;
+      border: 1px solid var(--border-color);
+      border-radius: 20px;
+      background: var(--card-bg);
+      box-shadow: 0 8px 25px rgba(0,0,0,.08);
+    }
+
+    .overview-heading { margin: 0 0 18px; }
+
+    .overview-heading h2 {
+      margin: 0;
+      color: var(--gold);
+      font-size: 20px;
+    }
+
+    .overview-heading p {
+      margin: 6px 0 0;
+      color: var(--muted-color);
+      font-size: 13px;
+    }
+
+    .overview-wallet {
+      padding: 20px;
+      border-radius: 16px;
+      background: linear-gradient(135deg,#292115,#15120d);
+      border: 1px solid var(--gold-dark);
+      color: #f4eee0;
+      margin-bottom: 20px;
+    }
+
+    html[data-theme="light"] .overview-wallet {
+      background: linear-gradient(135deg,#f0dfb4,#e3c77e);
+      color: #21190a;
+    }
+
+    .overview-wallet-label {
+      color: #c9b98f;
+      font-size: 12px;
+      letter-spacing: 1px;
+      font-weight: 700;
+    }
+
+    html[data-theme="light"] .overview-wallet-label { color: #684b16; }
+
+    .overview-wallet-title {
+      margin-top: 10px;
+      font-size: 19px;
+      font-weight: 800;
+    }
+
+    .overview-wallet-subtitle {
+      margin-top: 6px;
+      color: #b7ad98;
+      font-size: 12px;
+    }
+
+    html[data-theme="light"] .overview-wallet-subtitle { color: #684b16; }
+
+    .overview-divider {
+      height: 1px;
+      background: rgba(199,162,75,.3);
+      margin: 18px 0;
+    }
+
+    .overview-wallet-footer {
+      display: flex;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+      font-size: 12px;
+      color: var(--gold-light);
+    }
+
+    html[data-theme="light"] .overview-wallet-footer { color: #684b16; }
+
+    .activity-panel {
+      border: 1px solid var(--border-color);
+      border-radius: 15px;
+      padding: 17px;
+      background: var(--inner-bg);
+    }
+
+    .activity-panel-heading {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 18px;
+    }
+
+    .activity-panel-heading h3 {
+      color: var(--text-color);
+      font-size: 15px;
+      margin: 0;
+    }
+
+    .activity-label {
+      color: var(--gold);
+      font-size: 11px;
+      font-weight: 800;
+      letter-spacing: .8px;
+    }
+
+    .activity-summary {
+      display: grid;
+      grid-template-columns: repeat(2,minmax(0,1fr));
+      gap: 12px;
+      margin-bottom: 22px;
+    }
+
+    .activity-stat {
+      min-width: 0;
+      padding: 15px;
+      border: 1px solid var(--border-color);
+      border-radius: 13px;
+      background: var(--card-bg);
+    }
+
+    .activity-stat-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+
+    .activity-stat-name {
+      color: var(--text-color);
+      font-size: 12px;
+      font-weight: 700;
+    }
+
+    .activity-stat-percent {
+      color: var(--gold);
+      font-size: 15px;
+      font-weight: 900;
+      white-space: nowrap;
+    }
+
+    .activity-stat-amount {
+      color: var(--text-color);
+      font-size: 17px;
+      font-weight: 800;
+      overflow-wrap: anywhere;
+      margin-bottom: 11px;
+    }
+
+    .activity-progress {
+      height: 7px;
+      width: 100%;
+      overflow: hidden;
+      border-radius: 20px;
+      background: rgba(150,130,90,.18);
+    }
+
+    .activity-progress-fill {
+      height: 100%;
+      width: 0;
+      border-radius: inherit;
+      background: linear-gradient(90deg,var(--gold-dark),var(--gold-light));
+      transition: width .5s ease;
+    }
+
+    .activity-total {
+      display: flex;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 13px 14px;
+      margin-bottom: 18px;
+      border: 1px solid rgba(199,162,75,.3);
+      border-radius: 12px;
+      background: rgba(199,162,75,.08);
+      font-size: 12px;
+      color: var(--muted-color);
+    }
+
+    .activity-total strong {
+      color: var(--gold);
+      font-size: 14px;
+    }
+
+    .activity-list-heading {
+      color: var(--gold);
+      font-size: 12px;
+      font-weight: 800;
+      letter-spacing: .7px;
+      margin: 18px 0 10px;
+    }
+
+    .transaction-row {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 13px 0;
+      border-bottom: 1px solid var(--border-color);
+    }
+
+    .transaction-row:last-child { border-bottom: 0; }
+
+    .transaction-icon {
+      width: 40px;
+      height: 40px;
+      flex-shrink: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      border-radius: 12px;
+      background: rgba(199,162,75,.13);
+      color: var(--gold);
+      font-size: 19px;
+      font-weight: 800;
+    }
+
+    .transaction-info {
+      flex: 1;
+      min-width: 0;
+    }
+
+    .transaction-title {
+      color: var(--text-color);
+      font-size: 13px;
+      font-weight: 800;
+      overflow-wrap: anywhere;
+    }
+
+    .transaction-date {
+      color: var(--muted-color);
+      font-size: 11px;
+      margin-top: 5px;
+    }
+
+    .transaction-right {
+      text-align: right;
+      flex-shrink: 0;
+    }
+
+    .transaction-amount {
+      color: var(--text-color);
+      font-size: 13px;
+      font-weight: 800;
+      white-space: nowrap;
+    }
+
+    .transaction-status {
+      display: inline-block;
+      margin-top: 5px;
+      padding: 3px 7px;
+      border-radius: 20px;
+      font-size: 10px;
+      font-weight: 800;
+      background: rgba(150,150,150,.12);
+      color: var(--muted-color);
+    }
+
+    .transaction-status.complete {
+      color: #16a34a;
+      background: rgba(22,163,74,.12);
+    }
+
+    .transaction-status.reject {
+      color: #dc2626;
+      background: rgba(220,38,38,.12);
+    }
+
+    .transaction-status.pending {
+      color: #d97706;
+      background: rgba(217,119,6,.12);
+    }
+
+    .empty-transactions {
+      text-align: center;
+      padding: 25px 10px;
+      color: var(--muted-color) !important;
+    }
+
+    .empty-icon {
+      width: 55px;
+      height: 55px;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      margin: 0 auto 12px;
+      border-radius: 50%;
+      background: #302616 !important;
+      color: var(--gold-light) !important;
+      font-size: 24px;
+    }
+
+    .empty-transactions h3 {
+      color: var(--gold) !important;
+      margin-bottom: 5px;
+    }
+
+    .dashboard-message {
+      margin: 18px 0;
+      font-size: 13px;
+      text-align: center;
+    }
+
+    .dashboard-footer {
+      text-align: center;
+      padding: 30px 10px 15px;
+      color: var(--muted-color) !important;
+      font-size: 12px;
+    }
+
+    .dashboard-footer strong {
+      display: block;
+      color: var(--gold) !important;
+      font-size: 16px;
+      margin-bottom: 5px;
+    }
+
+    .footer-logout {
+      display: inline-block;
+      margin-top: 18px;
+      padding: 10px 25px;
+      border: 1px solid var(--gold);
+      border-radius: 10px;
+      background: #302616;
+      color: var(--gold-light);
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .footer-logout:hover { background: #44351d; }
+
+    @media (max-width:650px) {
+      .dashboard-container { padding: 13px; }
+      .dashboard-header { padding: 19px; margin-bottom: 22px; }
+      .dashboard-logo { font-size: 23px; }
+      .quick-actions { grid-template-columns: repeat(2,1fr); }
+      .service-grid { grid-template-columns: repeat(2,1fr); gap: 9px; }
+      .menu-item { padding: 10px; font-size: 13px; }
+      .service-icon { width: 36px; height: 36px; }
+      .balance-amount { font-size: 28px; }
+      .wallet-overview { padding: 15px; }
+      .overview-wallet { padding: 17px; }
+      .activity-panel { padding: 12px; }
+      .activity-stat { padding: 12px; }
+      .activity-stat-amount { font-size: 14px; }
+    }
+
+    @media (max-width:360px) {
+      .service-grid { grid-template-columns: 1fr; }
+      .dashboard-logo { font-size: 21px; }
+      .activity-summary { grid-template-columns: 1fr; }
+      .transaction-amount { font-size: 11px; }
+    }
+    /* MYZEN MONEY HOME - BLUE & WHITE COLOR ONLY */
+    :root {
+      --gold: #2563eb;
+      --gold-light: #60a5fa;
+      --gold-dark: #1d4ed8;
+    }
+
+    html[data-theme="dark"],
+    html[data-theme="light"] {
+      --page-bg: #f5f9ff;
+      --card-bg: #ffffff;
+      --inner-bg: #eff6ff;
+      --text-color: #172b4d;
+      --muted-color: #64748b;
+      --border-color: #dbeafe;
+      --header-bg: #ffffff;
+    }
+
+    html[data-theme] body {
+      background: #f5f9ff !important;
+      color: #172b4d !important;
+    }
+
+    html[data-theme] .dashboard-header,
+    html[data-theme] .quick-action,
+    html[data-theme] .menu-item,
+    html[data-theme] .transactions-section,
+    html[data-theme] .bottom-nav {
+      background: #ffffff !important;
+      color: #172b4d !important;
+      border-color: #dbeafe !important;
+    }
+
+    html[data-theme] .balance-card,
+    html[data-theme] .overview-wallet {
+      background: linear-gradient(135deg,#1d4ed8,#60a5fa) !important;
+      color: #ffffff !important;
+      border-color: #2563eb !important;
+    }
+
+    html[data-theme] .balance-amount,
+    html[data-theme] .overview-wallet-label,
+    html[data-theme] .overview-wallet-subtitle,
+    html[data-theme] .overview-wallet-footer {
+      color: #ffffff !important;
+    }
+
+    html[data-theme] .quick-icon,
+    html[data-theme] .service-icon,
+    html[data-theme] .empty-icon,
+    html[data-theme] .profile-button {
+      background: #dbeafe !important;
+      color: #1d4ed8 !important;
+    }
+
+    html[data-theme] .dashboard-logo,
+    html[data-theme] .section-heading h2,
+    html[data-theme] .service-arrow,
+    html[data-theme] .activity-label,
+    html[data-theme] .activity-stat-percent,
+    html[data-theme] .activity-total strong,
+    html[data-theme] .activity-list-heading,
+    html[data-theme] .view-all,
+    html[data-theme] .footer-logout {
+      color: #2563eb !important;
+    }
+
+    html[data-theme] .quick-action:hover,
+    html[data-theme] .menu-item:hover {
+      border-color: #60a5fa !important;
+      background: #eff6ff !important;
+    }
+
+    html[data-theme] .activity-progress > span {
+      background: linear-gradient(90deg,#1d4ed8,#60a5fa) !important;
+    }
+
+    html[data-theme] .footer-logout {
+      background: #eff6ff !important;
+      border-color: #bfdbfe !important;
+    }
+
+    /* END BLUE & WHITE COLOR ONLY */
+  
+    /* MYZEN MONEY - BLUE WHITE WALLET HOME LAYOUT */
+    body.dashboard-page {
+      background: #f3f7ff !important;
+      color: #172b4d !important;
+      padding-bottom: 100px !important;
+    }
+
+    .dashboard-container {
+      max-width: 720px;
+      padding: 18px 18px 30px;
+    }
+
+    .dashboard-header {
+      background: #ffffff !important;
+      border: 0;
+      box-shadow: none;
+      padding: 12px 4px 20px;
+      margin-bottom: 8px;
+      border-radius: 0;
+    }
+
+    .home-brand {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      width: 100%;
+    }
+
+    .home-profile {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      width: 44px;
+      height: 44px;
+      border-radius: 50%;
+      background: #eaf1ff;
+      text-decoration: none;
+      font-size: 21px;
+    }
+
+    .home-welcome { margin-top: 25px; }
+    .home-welcome p { color: #64748b; font-size: 13px; margin: 0 0 5px; }
+    .home-welcome h2 { color: #172b4d; font-size: 22px; margin: 0; }
+
+    .balance-card {
+      background: linear-gradient(135deg,#2563eb,#1d4ed8) !important;
+      color: #ffffff !important;
+      border: 0;
+      border-radius: 22px;
+      padding: 26px 23px;
+      box-shadow: 0 12px 28px rgba(37,99,235,.2);
+    }
+
+    .balance-card h2 { color: #dbeafe !important; }
+    .balance-amount { color: #ffffff !important; font-size: 34px; }
+    .account-status {
+      background: rgba(255,255,255,.15);
+      border-color: rgba(255,255,255,.3);
+      color: #ffffff !important;
+    }
+
+    .section-heading h2, .overview-heading h2 { color: #172b4d !important; }
+    .section-heading p, .overview-heading p { color: #64748b !important; }
+
+    .quick-actions {
+      grid-template-columns: repeat(4,minmax(0,1fr));
+      gap: 10px;
+    }
+
+    .quick-action {
+      min-height: 105px;
+      background: #ffffff !important;
+      border: 1px solid #e2eaf8;
+      border-radius: 17px;
+      color: #263b5b !important;
+      box-shadow: 0 4px 14px rgba(31,65,120,.05);
+      font-size: 12px;
+    }
+
+    .quick-icon, .service-icon {
+      background: #eaf1ff !important;
+      color: #2563eb !important;
+      border-radius: 14px;
+    }
+
+    .home-promo {
+      position: relative;
+      overflow: hidden;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin: 24px 0;
+      padding: 22px;
+      border-radius: 19px;
+      background: linear-gradient(110deg,#dceaff,#eff6ff);
+      color: #173b76;
+    }
+
+    .home-promo h2 { margin: 8px 0 5px; font-size: 18px; }
+    .home-promo p { margin: 0; color: #526b91; font-size: 12px; }
+    .promo-label { font-size: 10px; font-weight: 900; letter-spacing: 1px; color: #2563eb; }
+    .promo-mark { font-size: 76px; font-weight: 900; color: rgba(37,99,235,.12); }
+
+    .menu-item, .wallet-overview, .activity-panel {
+      background: #ffffff !important;
+      color: #172b4d !important;
+      border-color: #e2eaf8 !important;
+    }
+
+    .overview-wallet {
+      background: linear-gradient(135deg,#2563eb,#1d4ed8) !important;
+      color: #ffffff !important;
+      border: 0;
+    }
+
+    .overview-wallet-label, .overview-wallet-subtitle,
+    .overview-wallet-footer { color: #dbeafe !important; }
+
+    .overview-divider { background: rgba(255,255,255,.25); }
+    .activity-panel { background: #f8fbff !important; }
+    .activity-panel-heading h3, .transaction-title,
+    .transaction-amount { color: #172b4d !important; }
+    .activity-label, .activity-list-heading { color: #2563eb !important; }
+
+    .home-bottom-nav {
+      position: fixed;
+      z-index: 1000;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      display: grid;
+      grid-template-columns: repeat(5,minmax(0,1fr));
+      padding: 10px 5px calc(10px + env(safe-area-inset-bottom));
+      background: rgba(255,255,255,.97);
+      border-top: 1px solid #e2eaf8;
+      box-shadow: 0 -5px 20px rgba(31,65,120,.08);
+    }
+
+    .home-bottom-nav .nav-item {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
+      color: #8493aa;
+      text-decoration: none;
+      font-size: 21px;
+    }
+
+    .home-bottom-nav .nav-item small { font-size: 10px; font-weight: 700; }
+    .home-bottom-nav .nav-item.active { color: #2563eb; }
+
+    .dashboard-footer { padding-bottom: 25px; }
+
+    @media(max-width:420px) {
+      .dashboard-container { padding: 13px 13px 25px; }
+      .quick-actions { gap: 7px; }
+      .quick-action { min-height: 95px; padding: 10px 3px; }
+      .home-promo { padding: 18px; }
+      .home-promo h2 { font-size: 16px; }
+      .promo-mark { font-size: 58px; }
+    }
+    /* END BLUE WHITE WALLET HOME LAYOUT */
+  
+    /* MYZEN HOME READABLE BLUE COLORS */
+    body.dashboard-page {
+      background: #e5e7eb !important;
+      color: #172b4d !important;
+    }
+
+    .dashboard-header {
+      background: #f1f6ff !important;
+      border: 1px solid #d5e3f7 !important;
+      color: #172b4d !important;
+    }
+
+    .dashboard-logo { color: #2563eb !important; }
+
+    .dashboard-tagline,
+    .home-welcome p {
+      color: #475569 !important;
+    }
+
+    .home-welcome h2 {
+      color: #172b4d !important;
+    }
+
+    .home-promo {
+      background: linear-gradient(135deg,#dce9fb,#eaf2ff) !important;
+      border: 1px solid #c5d8f5 !important;
+      color: #172b4d !important;
+    }
+
+    .home-promo h2,
+    .home-promo p,
+    .home-promo .promo-label {
+      color: #172b4d !important;
+    }
+
+    .home-promo .promo-label {
+      color: #1d4ed8 !important;
+    }
+
+    .home-promo .promo-mark {
+      color: rgba(37,99,235,.15) !important;
+    }
+
+    .quick-action {
+      background: #f3f7ff !important;
+      border-color: #cbdcf3 !important;
+      color: #172b4d !important;
+    }
+
+    .quick-action > span:last-child {
+      color: #172b4d !important;
+    }
+
+    .section-heading h2,
+    .overview-heading h2 {
+      color: #1d4ed8 !important;
+    }
+
+    .section-heading p,
+    .overview-heading p {
+      color: #52647e !important;
+    }
+
+    .menu-item,
+    .wallet-overview,
+    .activity-panel {
+      background: #f7faff !important;
+      color: #172b4d !important;
+    }
+
+    .activity-panel-heading h3,
+    .transaction-title,
+    .transaction-amount,
+    .empty-transactions h3 {
+      color: #172b4d !important;
+    }
+
+    .activity-label,
+    .activity-list-heading {
+      color: #1d4ed8 !important;
+    }
+
+    .dashboard-header,
+    .home-promo,
+    .quick-action {
+      box-shadow: 0 5px 16px rgba(15,35,70,.10) !important;
+    }
+
+    /* END MYZEN HOME READABLE BLUE COLORS */
+
+    /* MYZEN HEADER RADIUS 25PX */
+    .dashboard-header {
+      border-radius: 25px !important;
+    }
+</style>
+
+    
+</head>
+
+<body class="dashboard-page">
+  <main class="dashboard-container">
+
+    <header class="dashboard-header">
+      <div class="home-brand">
+        <div>
+          <h1 class="dashboard-logo">MYZEN MONEY</h1>
+          <p class="dashboard-tagline">Your digital wallet</p>
+        </div>
+        <a href="profile.html" class="home-profile" aria-label="Profile">👤</a>
+      </div>
+    </header>
+
+    <section class="balance-card">
+      <h2>TOTAL WALLET BALANCE</h2>
+      <div class="balance-amount" id="balance">Loading...</div>
+      <div class="account-status" id="accountStatus">Loading account...</div>
+    </section>
+
+    <section>
+      <div class="section-heading">
+        <div>
+          <h2>Quick Actions</h2>
+          <p>Manage your wallet</p>
+        </div>
+      </div>
+
+      <div class="quick-actions">
+        <a href="send-money.html" class="quick-action">
+          <span class="quick-icon">➤</span><span>Pay</span>
+        </a>
+        <a href="receive.html" class="quick-action">
+          <span class="quick-icon">↙</span><span>Request</span>
+        </a>
+        <a href="deposit.html" class="quick-action">
+          <span class="quick-icon">＋</span><span>Add Money</span>
+        </a>
+        <a href="history.html" class="quick-action">
+          <span class="quick-icon">▤</span><span>Passbook</span>
+        </a>
+      </div>
+    </section>
+
+    <section class="home-promo">
+      <div>
+        <span class="promo-label">MYZEN MONEY</span>
+        <h2>Simple. Secure. Convenient.</h2>
+        <p>Manage your money with confidence.</p>
+      </div>
+      <div class="promo-mark">M</div>
+    </section>
+    <section>
+      <div class="section-heading">
+        <div>
+          <h2>Money Services</h2>
+          <p>Explore MYZEN MONEY services</p>
+        </div>
+      </div>
+
+      <div class="service-grid">
+        <a href="deposit.html" class="menu-item"><span class="service-icon">&#10133;</span>
+          <span>Deposit</span>
+          <span class="service-arrow">&#8250;</span>
+        </a>
+
+        <a href="receive.html" class="menu-item"><span class="service-icon">&#11015;&#65039;</span>
+          <span>Receive Money</span>
+          <span class="service-arrow">&#8250;</span>
+        </a>
+
+        <a href="scan.html" class="menu-item"><span class="service-icon">&#128247;</span>
+          <span>Scan QR</span>
+          <span class="service-arrow">&#8250;</span>
+        </a>
+
+        <a href="international-transfer.html" class="menu-item"><span class="service-icon">&#127760;</span>
+          <span>International Transfer</span>
+          <span class="service-arrow">&#8250;</span>
+        </a>
+
+        <a href="history.html" class="menu-item"><span class="service-icon">&#128337;</span>
+          <span>History</span>
+          <span class="service-arrow">&#8250;</span>
+        </a>
+
+        <a href="settings.html" class="menu-item"><span class="service-icon">&#9881;&#65039;</span>
+          <span>Settings</span>
+          <span class="service-arrow">&#8250;</span>
+        </a>
+      </div>
+    </section>
+
+    <section class="wallet-overview">
+      <div class="overview-heading">
+        <h2>Wallet Overview</h2>
+        <p>Your MYZEN MONEY account activity</p>
+      </div>
+
+      <div class="overview-wallet">
+        <div class="overview-wallet-label">MYZEN MONEY WALLET</div>
+        <div class="overview-wallet-title">Your Wallet</div>
+        <div class="overview-wallet-subtitle">Secure digital wallet account</div>
+        <div class="overview-divider"></div>
+        <div class="overview-wallet-footer">
+          <span>Wallet Account</span>
+          <span>MYZEN MONEY</span>
+        </div>
+      </div>
+
+      <div class="activity-panel">
+        <div class="activity-panel-heading">
+          <h3>Latest Activity</h3>
+          <span class="activity-label">ACTIVITY</span>
+        </div>
+
+        <div id="recentTransactions">
+          <div class="empty-transactions">
+            <div class="empty-icon">&#8635;</div>
+            <h3>Loading activity...</h3>
+            <p>Please wait while we load your transactions.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <div id="dashboardMessage" class="dashboard-message"></div>
+
+    <footer class="dashboard-footer">
+      <strong>MYZEN MONEY</strong>
+      <div>Your digital wallet</div>
+      <div>Simple. Secure. Convenient.</div>
+      <div>&#169; 2026 MYZEN MONEY. All rights reserved.</div>
+
+      <button type="button" id="logoutBtn" class="footer-logout">
+        Logout
+      </button>
+    </footer>
+
+      <nav class="home-bottom-nav" aria-label="Main navigation">
+  <a href="dashboard.html" class="nav-item active"><span>&#8962;</span><small>Home</small></a>
+  <a href="send-money.html" class="nav-item"><span>&#10148;</span><small>Send</small></a>
+  <a href="scan.html" class="nav-item"><span>&#9638;</span><small>Scan</small></a>
+  <a href="history.html" class="nav-item"><span>&#9776;</span><small>History</small></a>
+  <a href="settings.html" class="nav-item"><span>&#9881;</span><small>Settings</small></a>
+</nav>
+</main>
+
+  <script type="module" src="js/dashboard.js?v=20261128-3"></script>
+</body>
+</html>
+

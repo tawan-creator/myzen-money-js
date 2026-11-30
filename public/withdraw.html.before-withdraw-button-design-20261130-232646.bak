@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#080f1e">
+  <title>Withdraw | MYZEN MONEY</title>
+  <link rel="stylesheet" href="css/theme.css?v=20261130">
+  <style>
+    *{box-sizing:border-box}
+    body{margin:0;min-height:100vh;padding:24px 16px 50px;background:#080f1e;color:#f5f6fa;font-family:Inter,Arial,sans-serif}
+    .wrap{max-width:720px;margin:auto}
+    .top{display:flex;align-items:center;justify-content:space-between;margin-bottom:24px}
+    .brand{font-size:21px;font-weight:900;letter-spacing:1px;color:#e8bd68}
+    .back{color:#e8bd68;text-decoration:none;font-weight:700}
+    .card{background:#111d32;border:1px solid rgba(232,189,104,.24);border-radius:18px;padding:22px;margin-bottom:18px;box-shadow:0 12px 32px #0003}
+    h1{font-size:25px;margin:0 0 8px;color:#f6d995}
+    h2{font-size:18px;margin:0 0 16px;color:#f6d995}
+    .muted{color:#9eabc0;font-size:14px;line-height:1.6}
+    label{display:block;margin:16px 0 7px;font-size:13px;font-weight:700;color:#c8d0dd}
+    input,select{width:100%;padding:14px;border-radius:10px;border:1px solid #34445e;background:#0b1526;color:#fff;font-size:15px;outline:none}
+    input:focus,select:focus{border-color:#e8bd68}
+    button{border:0;border-radius:11px;padding:14px 18px;background:linear-gradient(135deg,#f6d995,#d9a94e);color:#17130b;font-weight:900;font-size:15px;cursor:pointer}
+    button:disabled{opacity:.55;cursor:not-allowed}
+    .submit{width:100%;margin-top:20px}
+    .message{display:none;padding:12px;border-radius:10px;margin-top:14px;font-size:14px;line-height:1.5}
+    .message.show{display:block}
+    .error{background:#51252b;color:#ffd5d8}
+    .success{background:#163d32;color:#baf5dc}
+    .request{padding:14px 0;border-bottom:1px solid #293750}
+    .request:last-child{border:0}
+    .request-head{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap}
+    .amount{font-weight:900;color:#f6d995}
+    .status{font-size:12px;font-weight:800;text-transform:uppercase}
+    .pending{color:#f6d995}.approved{color:#62d6a6}.rejected{color:#ff8585}
+    .small{font-size:12px;color:#9eabc0;margin-top:6px;line-height:1.6}
+    .notice{border-left:3px solid #e8bd68;padding:10px 12px;background:#0b1729;color:#c5cfdf;font-size:13px;line-height:1.6;margin-top:16px}
+    @media(max-width:480px){.card{padding:17px}h1{font-size:22px}}
+  </style>
+
+<style>
+.withdraw-dashboard-btn {
+  display: block;
+  width: 100%;
+  box-sizing: border-box;
+  margin-top: 12px;
+  padding: 13px 18px;
+  text-align: center;
+  text-decoration: none;
+  border: 1px solid #c9a44c;
+  border-radius: 10px;
+  color: #e5c56b;
+  background: #17130b;
+  font-weight: 600;
+}
+.withdraw-dashboard-btn:hover {
+  background: #29200e;
+}
+</style>
+</head>
+<body>
+  <main class="wrap">
+<section class="card">
+      <h1 id="pageTitle">Bank Withdrawal</h1>
+      <p class="muted" id="pageDescription">Withdraw your wallet balance to your bank account.</p>
+
+      <form id="withdrawForm">
+        <label for="bankName">Bank name</label>
+        <input id="bankName" maxlength="100" required autocomplete="organization" placeholder="Enter bank name">
+
+        <label for="accountName">Account holder name</label>
+        <input id="accountName" maxlength="120" required autocomplete="name" placeholder="Name on bank account">
+
+        <label for="accountNumber">Bank account number</label>
+        <input id="accountNumber" maxlength="50" required autocomplete="off" inputmode="text" placeholder="Enter account number">
+
+        <label for="amount">Withdrawal amount (<span id="currency">...</span>)</label>
+        <input id="amount" type="number" min="0.01" step="0.01" required placeholder="Enter amount">
+
+        <div class="notice" id="withdrawNotice">
+          The requested amount will be held from your wallet. Your administrator will process the bank transfer manually.
+        </div>
+
+        <button class="submit" id="submitBtn" type="submit">Submit withdrawal request</button>
+<a id="withdrawDashboardBtn" href="dashboard.html" class="withdraw-dashboard-btn">← Dashboard</a>
+        <div id="formMessage" class="message" role="status"></div>
+      </form>
+    </section>
+
+    <section class="card">
+      <h2 id="historyTitle">Withdrawal History</h2>
+      <div id="historyList" class="muted">Loading withdrawal history...</div>
+    </section>
+  </main>
+
+  <script type="module" src="js/withdraw.js?v=20261130-1"></script>
+</body>
+</html>

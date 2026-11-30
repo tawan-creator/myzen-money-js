@@ -1,0 +1,25 @@
+﻿{
+    "firestore":  {
+                      "rules":  "firestore.rules",
+                      "indexes":  "firestore.indexes.json"
+                  },
+    "functions":  {
+                      "source":  "functions"
+                  },
+    "hosting":  {
+                    "public":  "register-deploy-staging-20261129/public",
+                    "cleanUrls":  true,
+                    "trailingSlash":  false,
+                    "ignore":  [
+                                   "firebase.json",
+                                   "**/.*",
+                                   "**/node_modules/**"
+                               ],
+                    "rewrites":  [
+                                     {
+                                         "source":  "/admin",
+                                         "destination":  "/admin.html"
+                                     }
+                                 ]
+                }
+}

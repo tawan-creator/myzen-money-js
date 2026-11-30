@@ -6,6 +6,7 @@ import {
   signOut,
   reload,
   getIdToken,
+  getIdTokenResult,
   sendEmailVerification,
   sendPasswordResetEmail,
   setPersistence,
@@ -81,6 +82,25 @@ if (form) {
       }
 
       await getIdToken(user, true);
+
+      // ADMIN LOGIN ROUTING
+      if (
+        String(user.email || "").toLowerCase() ===
+        "tharwaiphyol@gmail.com"
+      ) {
+        const tokenResult = await getIdTokenResult(user, true);
+
+        if (tokenResult.claims.admin === true) {
+          window.location.replace("admin.html");
+          return;
+        }
+
+        showMessage(
+          "loginMessage",
+          "Admin permission required. The administrator account needs the admin: true custom claim."
+        );
+        return;
+      }
 
       const userRef = doc(db, "users", user.uid);
       const profileSnapshot = await getDoc(userRef);
