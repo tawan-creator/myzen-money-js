@@ -1184,7 +1184,8 @@ app.get(
       const [
         ledgerSnap,
         depositSnap,
-        internationalSnap
+        internationalSnap,
+        withdrawalSnap
       ] = await Promise.all([
         db.collection("walletLedger")
           .where("uid", "==", uid)
@@ -1198,6 +1199,10 @@ app.get(
 
         db.collection("internationalTransfers")
           .where("senderUid", "==", uid)
+          .limit(100)
+          .get(),
+        db.collection("withdrawalRequests")
+          .where("userId", "==", uid)
           .limit(100)
           .get()
       ]);
@@ -1213,6 +1218,11 @@ app.get(
         internationalTransferMap.set(doc.id, doc.data());
       });
 
+      const withdrawalMap = new Map();
+      withdrawalSnap.forEach((doc) => {
+        withdrawalMap.set(doc.id, doc.data());
+      });
+
       // ==========================================
       // WALLET LEDGER
       // ==========================================
@@ -1224,6 +1234,8 @@ app.get(
           data.referenceId ||
           data.transferId ||
           "";
+
+        const withdrawal = withdrawalMap.get(referenceId) || null;
 
         let type = String(data.type || "").toLowerCase();
 
