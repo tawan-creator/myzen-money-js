@@ -20,6 +20,7 @@ const els = {
 
 let allTransactions = [];
 let currentFilter = "all";
+let activeHistoryUser = null;
 
 function formatAmount(amount, currency) {
   const value = Number(amount);
@@ -57,6 +58,10 @@ function getTransactionType(tx) {
 
   if (type === "deposit") return "deposit";
 
+  if (type === "withdraw" || type === "withdrawal") {
+    return "withdrawal";
+  }
+
   if (type === "international_transfer_refund") {
     return "refund";
   }
@@ -82,6 +87,7 @@ function getTransactionType(tx) {
 function getTransactionTitle(tx) {
   const titles = {
     deposit: "Deposit",
+    withdrawal: "Withdrawal",
     send: "Send Money",
     receive: "Received Money",
     international_transfer: "International Transfer",
@@ -95,6 +101,7 @@ function getTransactionTitle(tx) {
 function getTransactionIcon(tx) {
   const icons = {
     deposit: "\u2193",
+    withdrawal: "\u2197",
     send: "\u2191",
     receive: "\u2193",
     international_transfer: "\u21C4",
@@ -564,6 +571,122 @@ function closeReceipt() {
 }
 
 // ==========================================
+async function loadDepositSlip(tx, viewer, button) {
+  viewer.style.display = "block";
+  viewer.replaceChildren();
+
+  const message = createElement(
+    "div",
+    "",
+    "Loading payment slip..."
+  );
+
+  message.style.textAlign = "center";
+  message.style.padding = "14px";
+  viewer.appendChild(message);
+
+  button.disabled = true;
+
+  try {
+    if (!activeHistoryUser) {
+      throw new Error("Please sign in again to view this slip.");
+    }
+
+    const token = await activeHistoryUser.getIdToken();
+
+    const candidates = [
+      tx.depositId,
+      tx.referenceId,
+      tx.id
+    ];
+
+    const depositIds = [
+      ...new Set(
+        candidates
+          .map((value) => String(value || "").trim())
+          .filter(Boolean)
+      )
+    ];
+
+    if (depositIds.length === 0) {
+      throw new Error("Deposit reference is not available.");
+    }
+
+    let proofData = null;
+    let lastMessage = "Payment slip was not found.";
+
+    for (const depositId of depositIds) {
+      const response = await fetch(
+        API_BASE_URL +
+          "/api/deposits/my/" +
+          encodeURIComponent(depositId) +
+          "/proof",
+        {
+          method: "GET",
+          headers: {
+            Authorization: "Bearer " + token
+          }
+        }
+      );
+
+      const result = await response.json().catch(() => ({}));
+
+      if (response.ok && result.url) {
+        proofData = result;
+        break;
+      }
+
+      lastMessage =
+        result.message ||
+        result.error ||
+        lastMessage;
+
+      if (response.status === 404) {
+        continue;
+      }
+
+      throw new Error(lastMessage);
+    }
+
+    if (!proofData) {
+      throw new Error(lastMessage);
+    }
+
+    message.textContent = "Payment slip";
+
+    const image = document.createElement("img");
+
+    image.alt = "MYZEN MONEY deposit payment slip";
+    image.src = proofData.url;
+
+    image.style.display = "block";
+    image.style.width = "100%";
+    image.style.maxWidth = "100%";
+    image.style.maxHeight = "65vh";
+    image.style.height = "auto";
+    image.style.objectFit = "contain";
+    image.style.margin = "12px auto 0";
+    image.style.borderRadius = "10px";
+    image.style.background = "#ffffff";
+
+    image.onerror = () => {
+      message.textContent =
+        "Unable to display the slip. Please try again.";
+      image.remove();
+    };
+
+    viewer.appendChild(image);
+  } catch (error) {
+    message.textContent =
+      error.message || "Unable to load payment slip.";
+
+    message.style.color = "#dc2626";
+  } finally {
+    button.disabled = false;
+  }
+}
+
+// ==========================================
 // OPEN RECEIPT
 // ==========================================
 
@@ -701,6 +824,12 @@ function openReceipt(tx) {
     "account"
   ]);
 
+  const accountName = getFirstValue(tx, [
+    "accountName",
+    "recipientAccountName",
+    "bankAccountName"
+  ]);
+
   const bank = getFirstValue(tx, [
     "bankName",
     "recipientBank",
@@ -713,18 +842,26 @@ function openReceipt(tx) {
     "remark"
   ]);
 
-  if (sender || recipient || account || bank || note) {
+  if (
+    sender ||
+    recipient ||
+    account ||
+    accountName ||
+    bank ||
+    note
+  ) {
     body.appendChild(
       createElement(
         "div",
         "myzen-receipt-section-title",
-        "Transfer Information"
+        (getTransactionType(tx) === "withdrawal" ? "Withdrawal Information" : "Transfer Information")
       )
     );
 
     addReceiptRow(body, "Sender", sender);
     addReceiptRow(body, "Recipient", recipient);
     addReceiptRow(body, "Bank", bank);
+    addReceiptRow(body, "Account Name", accountName);
     addReceiptRow(body, "Account Number", account);
     addReceiptRow(body, "Note", note);
   }
@@ -814,10 +951,40 @@ function openReceipt(tx) {
     )
   );
 
+  const slipViewer = createElement(
+    "div",
+    "myzen-receipt-slip-viewer"
+  );
+
+  slipViewer.style.display = "none";
+  slipViewer.style.marginTop = "20px";
+  slipViewer.style.padding = "12px";
+  slipViewer.style.border = "1px solid #5c4827";
+  slipViewer.style.borderRadius = "12px";
+  slipViewer.style.background = "#111111";
+
+  body.appendChild(slipViewer);
+
   const actions = createElement(
     "div",
     "myzen-receipt-actions"
   );
+
+  if (getTransactionType(tx) === "deposit") {
+    const slipButton = createElement(
+      "button",
+      "myzen-receipt-print",
+      "VIEW SLIP"
+    );
+
+    slipButton.type = "button";
+
+    slipButton.addEventListener("click", () => {
+      loadDepositSlip(tx, slipViewer, slipButton);
+    });
+
+    actions.appendChild(slipButton);
+  }
 
   const printButton = createElement(
     "button",
@@ -964,6 +1131,7 @@ function renderTransactions() {
 // ==========================================
 
 async function loadHistory(user) {
+  activeHistoryUser = user;
   try {
     els.message.textContent = "Loading transactions...";
     els.message.style.display = "block";

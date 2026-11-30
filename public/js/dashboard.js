@@ -96,7 +96,7 @@ const translations = {
     "Loading activity...": "လုပ်ဆောင်မှုမှတ်တမ်းများ ဖွင့်နေသည်...",
     "Unable to load activity": "လုပ်ဆောင်မှုမှတ်တမ်းများကို ဖွင့်၍ မရပါ",
     "Money Transfer": "ငွေလွှဲခြင်း",
-    "Money Receive": "ငွေလက်ခံရန်",
+    "Money Receive": "ငွေထုတ်ယူရန်",
     "Withdraw": "ငွေထုတ်ယူရန်",
     "International Transfer": "နိုင်ငံတကာ ငွေလွှဲခြင်း",
     "Deposit": "ငွေသွင်းခြင်း",

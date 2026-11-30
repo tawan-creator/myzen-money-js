@@ -1,45 +1,80 @@
-/* MYZEN MONEY ADMIN — BLUE + WHITE */
+/* MYZEN MONEY ADMIN - BRIGHT BLUE SIDEBAR + WHITE PAGE */
 
 body.myzen-admin {
-  background: #f3f6fb !important;
+  background: #ffffff !important;
   color: #172b4d !important;
 }
 
 .myzen-admin .topbar {
   background: #ffffff !important;
   color: #172b4d !important;
-  border-bottom: 1px solid #e5eaf2 !important;
-  box-shadow: 0 2px 12px rgba(30, 64, 110, .06) !important;
+  border-bottom: 1px solid #e3eaf5 !important;
+  box-shadow: 0 3px 14px rgba(20, 55, 110, .08) !important;
 }
 
+/* BLUE SIDEBAR */
 .myzen-admin .sidebar {
-  background: #ffffff !important;
-  color: #334155 !important;
-  border-right: 1px solid #e5eaf2 !important;
+  background: linear-gradient(180deg, #1769e8 0%, #104bb5 100%) !important;
+  color: #ffffff !important;
+  border-right: 0 !important;
+  box-shadow: 5px 0 22px rgba(20, 75, 170, .14) !important;
 }
 
-.myzen-admin .sidebar-label,
-.myzen-admin .muted {
-  color: #718096 !important;
+.myzen-admin .sidebar-label {
+  color: #cfe1ff !important;
+  font-weight: 800 !important;
+  letter-spacing: 1.2px !important;
+}
+
+.myzen-admin .sidebar-bottom {
+  color: #ffffff !important;
+  border-top: 1px solid rgba(255,255,255,.2) !important;
+}
+
+.myzen-admin .sidebar-bottom strong {
+  color: #ffffff !important;
+}
+
+.myzen-admin .sidebar-bottom small {
+  color: #d8e7ff !important;
 }
 
 .myzen-admin .nav-link {
-  color: #52647c !important;
-  border-radius: 9px !important;
+  color: #eaf2ff !important;
+  border-radius: 10px !important;
+  margin: 4px 10px !important;
+  transition: background .2s ease, color .2s ease !important;
 }
 
-.myzen-admin .nav-link:hover,
+.myzen-admin .nav-link:hover {
+  background: rgba(255,255,255,.16) !important;
+  color: #ffffff !important;
+}
+
 .myzen-admin .nav-link.active {
-  background: #eaf2ff !important;
-  color: #1764d8 !important;
+  background: #ffffff !important;
+  color: #1456c0 !important;
+  font-weight: 800 !important;
+  box-shadow: 0 4px 12px rgba(0,0,0,.12) !important;
 }
 
 .myzen-admin .nav-icon {
-  color: #2875df !important;
+  color: #ffffff !important;
+}
+
+.myzen-admin .nav-link.active .nav-icon {
+  color: #1456c0 !important;
+}
+
+/* WHITE MAIN PAGE */
+body.myzen-admin,
+.myzen-admin .app-layout,
+.myzen-admin .container {
+  background: #ffffff !important;
 }
 
 .myzen-admin .container {
-  background: transparent !important;
+  color: #172b4d !important;
 }
 
 .myzen-admin .welcome,
@@ -47,58 +82,109 @@ body.myzen-admin {
 .myzen-admin .stat {
   background: #ffffff !important;
   color: #172b4d !important;
-  border: 1px solid #e5eaf2 !important;
+  border: 1px solid #e0e9f5 !important;
   border-radius: 15px !important;
-  box-shadow: 0 4px 18px rgba(30, 64, 110, .055) !important;
+  box-shadow: 0 5px 20px rgba(25, 65, 125, .08) !important;
 }
 
 .myzen-admin .welcome h1,
 .myzen-admin .card h2,
 .myzen-admin .card h3 {
-  color: #172b4d !important;
+  color: #153d78 !important;
 }
 
+.myzen-admin .muted,
 .myzen-admin .stat-label {
-  color: #718096 !important;
+  color: #64748b !important;
 }
 
 .myzen-admin .stat-value {
-  color: #1764d8 !important;
+  color: #1769e8 !important;
+  font-weight: 800 !important;
 }
 
 .myzen-admin .stat-icon {
-  background: #eaf2ff !important;
-  color: #1764d8 !important;
-  border-radius: 10px !important;
+  background: #e6f0ff !important;
+  color: #1769e8 !important;
+  border-radius: 12px !important;
 }
 
+/* FORM CONTROLS */
 .myzen-admin input,
 .myzen-admin select,
 .myzen-admin textarea {
   background: #ffffff !important;
   color: #172b4d !important;
-  border: 1px solid #dbe3ef !important;
+  border: 1px solid #cbd9eb !important;
   border-radius: 9px !important;
 }
 
+.myzen-admin input:focus,
+.myzen-admin select:focus,
+.myzen-admin textarea:focus {
+  border-color: #1769e8 !important;
+  outline: 3px solid rgba(23,105,232,.12) !important;
+}
+
+/* BUTTONS */
 .myzen-admin button {
   border-radius: 9px !important;
+  transition: filter .2s ease, transform .2s ease !important;
+}
+
+.myzen-admin button:hover {
+  filter: brightness(.96);
 }
 
 .myzen-admin button.primary,
 .myzen-admin button:not(.secondary):not(.danger):not(.success) {
-  background: #1764d8 !important;
+  background: #1769e8 !important;
   color: #ffffff !important;
 }
 
 .myzen-admin button.secondary {
-  background: #edf4ff !important;
-  color: #1764d8 !important;
-  border: 1px solid #d7e6ff !important;
+  background: #eaf2ff !important;
+  color: #1456c0 !important;
+  border: 1px solid #c9ddff !important;
 }
 
+.myzen-admin button.danger {
+  background: #dc3545 !important;
+  color: #ffffff !important;
+}
+
+.myzen-admin button.success {
+  background: #159957 !important;
+  color: #ffffff !important;
+}
+
+/* TABLES */
+.myzen-admin table {
+  background: #ffffff !important;
+  color: #263b59 !important;
+  border-collapse: collapse !important;
+}
+
+.myzen-admin th {
+  background: #edf4ff !important;
+  color: #174c99 !important;
+  font-weight: 800 !important;
+}
+
+.myzen-admin td,
+.myzen-admin th {
+  border-bottom: 1px solid #e5edf7 !important;
+  padding: 12px !important;
+}
+
+.myzen-admin tr:hover td {
+  background: #f7faff !important;
+}
+
+/* DAILY ANALYTICS */
 .myzen-admin .daily-analytics {
   margin-bottom: 22px;
+  background: #ffffff !important;
 }
 
 .myzen-admin .analytics-ranges {
@@ -108,7 +194,7 @@ body.myzen-admin {
 }
 
 .myzen-admin .analytics-ranges button.active {
-  background: #1764d8 !important;
+  background: #1769e8 !important;
   color: #ffffff !important;
 }
 
@@ -121,9 +207,9 @@ body.myzen-admin {
 
 .myzen-admin .analytics-card {
   padding: 18px;
-  border: 1px solid #e5eaf2;
-  border-radius: 12px;
-  background: #f9fbff;
+  border: 1px solid #dce8f8;
+  border-radius: 13px;
+  background: #f5f9ff !important;
   display: flex;
   flex-direction: column;
   gap: 9px;
@@ -131,14 +217,14 @@ body.myzen-admin {
 }
 
 .myzen-admin .analytics-card span {
-  color: #718096;
+  color: #536985;
   font-size: 11px;
   font-weight: 800;
   letter-spacing: .6px;
 }
 
 .myzen-admin .analytics-card strong {
-  color: #1764d8;
+  color: #1769e8;
   font-size: 27px;
   line-height: 1.2;
 }
@@ -150,8 +236,8 @@ body.myzen-admin {
 }
 
 .myzen-admin .analytics-chart-wrap {
-  background: #ffffff;
-  border: 1px solid #e5eaf2;
+  background: #ffffff !important;
+  border: 1px solid #dce8f8;
   border-radius: 12px;
   padding: 18px;
   overflow: hidden;
@@ -159,6 +245,7 @@ body.myzen-admin {
 
 .myzen-admin .analytics-chart-wrap h3 {
   margin: 0 0 18px;
+  color: #174c99 !important;
 }
 
 .myzen-admin .daily-analytics-chart {
@@ -211,7 +298,7 @@ body.myzen-admin {
 
 .myzen-admin .analytics-day-label {
   font-size: 11px;
-  color: #718096;
+  color: #64748b;
   white-space: nowrap;
 }
 
@@ -253,4 +340,46 @@ body.myzen-admin {
   .myzen-admin .daily-analytics {
     padding: 16px;
   }
+}
+/* MYZEN ADMIN FINAL BLUE WHITE OVERRIDE */
+body.myzen-admin .sidebar,
+body.myzen-admin aside.sidebar {
+  background: linear-gradient(180deg, #1769e8 0%, #104bb5 100%) !important;
+  color: #ffffff !important;
+}
+
+body.myzen-admin .sidebar .nav-link {
+  color: #eaf2ff !important;
+}
+
+body.myzen-admin .sidebar .nav-link.active {
+  background: #ffffff !important;
+  color: #1456c0 !important;
+}
+
+body.myzen-admin .container,
+body.myzen-admin #user-management,
+body.myzen-admin #userList {
+  background: #ffffff !important;
+  color: #172b4d !important;
+}
+
+body.myzen-admin #userList .user-item {
+  background: #ffffff !important;
+  color: #172b4d !important;
+  border: 1px solid #dce7f5 !important;
+  box-shadow: 0 5px 18px rgba(25, 65, 125, .09) !important;
+}
+
+body.myzen-admin #userList .user-item p {
+  color: #52647c !important;
+}
+
+body.myzen-admin #userList .user-item strong,
+body.myzen-admin #userList .user-item h3 {
+  color: #153d78 !important;
+}
+
+body.myzen-admin #userList .user-item .status {
+  font-weight: 800 !important;
 }

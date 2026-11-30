@@ -1314,7 +1314,9 @@ app.get(
           senderName: originalTransfer?.senderName || "",
           recipientName: originalTransfer?.recipientName || "",
           recipientBank: originalTransfer?.recipientBank || "",
-          accountNumber: originalTransfer?.accountNumber || "",
+          bankName: withdrawal?.bankName || "",
+          accountName: withdrawal?.accountName || "",
+          accountNumber: withdrawal?.accountNumber || originalTransfer?.accountNumber || "",
           recipientPhone: originalTransfer?.recipientPhone || "",
           fromCountry: originalTransfer?.fromCountry || "",
           toCountry: originalTransfer?.toCountry || "",
@@ -1584,6 +1586,58 @@ app.post(
 );
 
 
+
+// POST /api/admin/users/:uid/reject
+app.post(
+  "/api/admin/users/:uid/reject",
+  requireAuth,
+  requireAdmin,
+  async (req, res) => {
+    try {
+      const uid = String(req.params.uid || "").trim();
+
+      if (!uid) {
+        return sendError(res, 400, "User ID is required.");
+      }
+
+      const userRef = db.collection("users").doc(uid);
+      const userSnap = await userRef.get();
+
+      if (!userSnap.exists) {
+        return sendError(res, 404, "User not found.");
+      }
+
+      const profile = userSnap.data();
+
+      if (String(profile.status || "").toLowerCase() !== "pending") {
+        return sendError(
+          res,
+          409,
+          "This user is not pending approval."
+        );
+      }
+
+      await userRef.update({
+        status: "rejected",
+        updatedAt: FieldValue.serverTimestamp()
+      });
+
+      return res.json({
+        success: true,
+        message: "User rejected successfully."
+      });
+
+    } catch (error) {
+      console.error("ADMIN USER REJECTION ERROR:", error);
+
+      return sendError(
+        res,
+        500,
+        "Unable to reject user."
+      );
+    }
+  }
+);
 app.listen(PORT, "0.0.0.0", () => {
   console.log("MYZEN MONEY API LISTENING ON PORT " + PORT);
 });
