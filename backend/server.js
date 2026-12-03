@@ -13,6 +13,7 @@ require("dotenv").config();
 const express = require("express");
 const cors = require("cors");
 const path = require("path");
+const crypto = require("crypto");
 
 const {
   initializeApp,
@@ -1650,6 +1651,195 @@ app.post(
     }
   }
 );
+
+// ==========================================
+// EMAIL OTP VERIFICATION (RESEND)
+// ==========================================
+
+function otpHash(uid, code) {
+  const secret = process.env.OTP_HASH_SECRET;
+  if (!secret || secret.length < 32) {
+    throw new Error("OTP_HASH_SECRET must be set to a random secret of at least 32 characters.");
+  }
+  return crypto
+    .createHmac("sha256", secret)
+    .update(`${uid}:${code}`)
+    .digest("hex");
+}
+
+function asMillis(value) {
+  if (!value) return 0;
+  if (typeof value.toMillis === "function") return value.toMillis();
+  if (value instanceof Date) return value.getTime();
+  const parsed = new Date(value).getTime();
+  return Number.isFinite(parsed) ? parsed : 0;
+}
+
+app.post("/api/email-otp/send", requireAuth, async (req, res) => {
+  try {
+    if (!process.env.RESEND_API_KEY) {
+      return sendError(res, 503, "Email service is not configured.");
+    }
+    if (!process.env.OTP_HASH_SECRET || process.env.OTP_HASH_SECRET.length < 32) {
+      return sendError(res, 503, "OTP security is not configured.");
+    }
+    if (!req.user.email) {
+      return sendError(res, 400, "A valid email address is required.");
+    }
+    if (req.user.emailVerified) {
+      return sendError(res, 409, "This email is already verified.");
+    }
+
+    const userRef = db.collection("users").doc(req.user.uid);
+    const userSnap = await userRef.get();
+    if (!userSnap.exists) {
+      return sendError(res, 404, "Account profile was not found.");
+    }
+    const profile = userSnap.data();
+    if (String(profile.email || "").toLowerCase() !== req.user.email.toLowerCase()) {
+      return sendError(res, 403, "Email address does not match the account profile.");
+    }
+    if (!["unverified", "pending"].includes(String(profile.status || "").toLowerCase())) {
+      return sendError(res, 409, "This account cannot request email verification.");
+    }
+
+    const challengeRef = db.collection("emailOtpChallenges").doc(req.user.uid);
+    const code = String(crypto.randomInt(100000, 1000000));
+    const codeHash = otpHash(req.user.uid, code);
+    const now = Date.now();
+
+    const rate = await db.runTransaction(async (tx) => {
+      const snap = await tx.get(challengeRef);
+      const old = snap.exists ? snap.data() : {};
+      const lastSent = asMillis(old.lastSentAt);
+      const lockedUntil = asMillis(old.lockedUntil);
+      if (lockedUntil > now) {
+        return { ok: false, message: "Too many incorrect codes. Please wait 15 minutes before trying again.", retryAfter: Math.ceil((lockedUntil - now) / 1000) };
+      }
+      if (lastSent && now - lastSent < 60 * 1000) {
+        return { ok: false, message: "Please wait before requesting another code.", retryAfter: Math.ceil((60 * 1000 - (now - lastSent)) / 1000) };
+      }
+      const windowStart = asMillis(old.windowStartedAt);
+      const sendCount = windowStart && now - windowStart < 60 * 60 * 1000 ? Number(old.sendCount || 0) : 0;
+      if (sendCount >= 5) {
+        return { ok: false, message: "You have reached the email code limit. Please try again in one hour." };
+      }
+      tx.set(challengeRef, {
+        codeHash,
+        attempts: 0,
+        sendCount: sendCount + 1,
+        windowStartedAt: sendCount ? old.windowStartedAt : new Date(now),
+        lastSentAt: new Date(now),
+        expiresAt: new Date(now + 10 * 60 * 1000),
+        lockedUntil: null,
+        updatedAt: FieldValue.serverTimestamp()
+      });
+      return { ok: true };
+    });
+
+    if (!rate.ok) {
+      return res.status(429).json({ success: false, message: rate.message, retryAfter: rate.retryAfter || null });
+    }
+
+    const from = process.env.RESEND_FROM_EMAIL || "MYZEN MONEY <no-reply@myzenmoney.app>";
+    const emailResponse = await fetch("https://api.resend.com/emails", {
+      method: "POST",
+      headers: {
+        "Authorization": `Bearer ${process.env.RESEND_API_KEY}`,
+        "Content-Type": "application/json"
+      },
+      body: JSON.stringify({
+        from,
+        to: [req.user.email],
+        subject: "Your MYZEN MONEY verification code",
+        html: `<div style="font-family:Arial,sans-serif;max-width:520px;margin:auto;padding:28px;color:#222"><h2 style="color:#9a742d">MYZEN MONEY</h2><p>Your email verification code is:</p><div style="font-size:34px;font-weight:800;letter-spacing:9px;padding:18px;background:#f7f1e5;border-radius:12px;text-align:center">${code}</div><p>This code expires in 10 minutes. Do not share it with anyone.</p><p style="color:#777;font-size:12px">If you did not request this code, you can ignore this email.</p></div>`
+      })
+    });
+
+    if (!emailResponse.ok) {
+      const detail = await emailResponse.text().catch(() => "");
+      console.error("RESEND EMAIL ERROR:", emailResponse.status, detail.slice(0, 500));
+      await challengeRef.set({ emailSendFailed: true, updatedAt: FieldValue.serverTimestamp() }, { merge: true }).catch(() => {});
+      return sendError(res, 502, "Unable to send the verification email. Please try again later.");
+    }
+
+    return res.json({ success: true, message: "Verification code sent.", expiresInSeconds: 600 });
+  } catch (error) {
+    console.error("EMAIL OTP SEND ERROR:", error);
+    return sendError(res, 500, "Unable to send verification code.");
+  }
+});
+
+app.post("/api/email-otp/verify", requireAuth, async (req, res) => {
+  try {
+    if (!process.env.OTP_HASH_SECRET || process.env.OTP_HASH_SECRET.length < 32) {
+      return sendError(res, 503, "OTP security is not configured.");
+    }
+    const code = String(req.body?.code || "").trim();
+    if (!/^\d{6}$/.test(code)) {
+      return sendError(res, 400, "Enter the 6-digit verification code.");
+    }
+
+    const authUser = await firebaseAuth.getUser(req.user.uid);
+    if (!authUser.email || authUser.email.toLowerCase() !== req.user.email.toLowerCase()) {
+      return sendError(res, 403, "Email address does not match the signed-in account.");
+    }
+    if (authUser.emailVerified) {
+      return res.json({ success: true, message: "Email is already verified." });
+    }
+
+    const challengeRef = db.collection("emailOtpChallenges").doc(req.user.uid);
+    const suppliedHash = otpHash(req.user.uid, code);
+    const now = Date.now();
+    const check = await db.runTransaction(async (tx) => {
+      const snap = await tx.get(challengeRef);
+      if (!snap.exists) return { ok: false, status: 404, message: "No active code found. Please request a new code." };
+      const data = snap.data();
+      if (asMillis(data.lockedUntil) > now) return { ok: false, status: 429, message: "Too many incorrect codes. Please wait 15 minutes." };
+      if (asMillis(data.expiresAt) <= now) {
+        tx.delete(challengeRef);
+        return { ok: false, status: 410, message: "This code has expired. Please request a new one." };
+      }
+      const stored = String(data.codeHash || "");
+      const matches = /^[a-f0-9]{64}$/i.test(stored) && crypto.timingSafeEqual(Buffer.from(stored, "hex"), Buffer.from(suppliedHash, "hex"));
+      if (!matches) {
+        const attempts = Number(data.attempts || 0) + 1;
+        tx.update(challengeRef, {
+          attempts,
+          lockedUntil: attempts >= 5 ? new Date(now + 15 * 60 * 1000) : null,
+          updatedAt: FieldValue.serverTimestamp()
+        });
+        return { ok: false, status: attempts >= 5 ? 429 : 400, message: attempts >= 5 ? "Too many incorrect codes. Please wait 15 minutes." : `Incorrect code. ${5 - attempts} attempt(s) remaining.` };
+      }
+      tx.delete(challengeRef);
+      return { ok: true };
+    });
+
+    if (!check.ok) {
+      return sendError(res, check.status, check.message);
+    }
+
+    await firebaseAuth.updateUser(req.user.uid, { emailVerified: true });
+    const userRef = db.collection("users").doc(req.user.uid);
+    const profileSnap = await userRef.get();
+    if (!profileSnap.exists) {
+      return sendError(res, 404, "Account profile was not found after verification.");
+    }
+    if (String(profileSnap.data().status || "").toLowerCase() === "unverified") {
+      await userRef.update({
+        status: "pending",
+        updatedAt: FieldValue.serverTimestamp()
+      });
+    }
+
+    return res.json({ success: true, message: "Email verified successfully. Your account is waiting for Admin approval." });
+  } catch (error) {
+    console.error("EMAIL OTP VERIFY ERROR:", error);
+    return sendError(res, 500, "Unable to verify the email code.");
+  }
+});
+
+
 app.listen(PORT, "0.0.0.0", () => {
   console.log("MYZEN MONEY API LISTENING ON PORT " + PORT);
 });
