@@ -1,106 +1,97 @@
-﻿<!DOCTYPE html>
+<!DOCTYPE html>
 <html lang="en">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<meta name="theme-color" content="#080f1d">
-<title>MYZEN MONEY | Email Verification</title>
-<link rel="stylesheet" href="css/theme.css?v=20261127">
+<meta name="theme-color" content="#080808">
+<title>MYZEN MONEY | Email Code Verification</title>
+<link rel="stylesheet" href="css/theme.css?v=20261203-email-otp">
 <style>
 *{box-sizing:border-box}
-body{margin:0;min-height:100vh;display:grid;place-items:center;padding:20px;background:#080f1d;color:#f5f7fb;font-family:Arial,sans-serif}
-.card{width:100%;max-width:440px;padding:38px 28px;text-align:center;background:linear-gradient(145deg,#142139,#0d1729);border:1px solid rgba(232,196,119,.25);border-radius:24px;box-shadow:0 25px 80px #0008}
-.brand{font-size:24px;font-weight:900;letter-spacing:2px;color:#f8dfa0}
-h1{font-size:23px;margin:28px 0 12px}
-p{font-size:14px;line-height:1.8;color:#94a3b8}
-#message{color:#f8dfa0;overflow-wrap:anywhere}
-button{width:100%;min-height:48px;margin-top:16px;border:0;border-radius:12px;background:linear-gradient(135deg,#f8dfa0,#d8ad55);color:#172033;font-weight:800;cursor:pointer}
-.spinner{width:20px;height:20px;margin:25px auto;border:3px solid #ffffff30;border-top-color:#f8dfa0;border-radius:50%;animation:spin .8s linear infinite}
-@keyframes spin{to{transform:rotate(360deg)}}
+body{margin:0;min-height:100vh;display:grid;place-items:center;padding:20px;background:#080808;color:#fff;font-family:Arial,sans-serif}
+.card{width:100%;max-width:410px;padding:34px 26px;text-align:center;background:linear-gradient(145deg,#191919,#0d0d0d);border:1px solid #c9a45b55;border-radius:22px;box-shadow:0 20px 65px #000a}
+.brand{font-size:23px;font-weight:900;letter-spacing:2px;color:#f3d58d}
+.logo{width:64px;height:64px;margin:25px auto 18px;display:grid;place-items:center;border-radius:50%;border:1px solid #d8b66c66;color:#f3d58d;font-size:30px;background:#d8b66c12}
+h1{font-size:22px;margin:12px 0}
+p{font-size:14px;line-height:1.6;color:#b8b8b8;margin:10px 0}
+#emailLabel{color:#e9d29b;overflow-wrap:anywhere;font-weight:700}
+input{width:100%;height:58px;margin:20px 0 8px;border:1px solid #c9a45b66;border-radius:12px;background:#090909;color:#fff;text-align:center;font-size:28px;font-weight:800;letter-spacing:10px;outline:none}
+input:focus{border-color:#f3d58d;box-shadow:0 0 0 3px #d8b66c20}
+button{width:100%;min-height:48px;margin-top:12px;border:0;border-radius:12px;background:linear-gradient(135deg,#f8dfa0,#c99b45);color:#17120a;font-size:14px;font-weight:800;cursor:pointer}
+button.secondary{background:#24211b;color:#f3d58d;border:1px solid #c9a45b55}
+button:disabled{opacity:.55;cursor:not-allowed}
+#message{min-height:22px;color:#e9d29b;overflow-wrap:anywhere}
+.footer{margin-top:22px;font-size:10px;letter-spacing:2px;color:#777}
+[hidden]{display:none!important}
 </style>
 </head>
 <body>
 <main class="card">
   <div class="brand">MYZEN MONEY</div>
-  <div class="spinner" id="spinner"></div>
-  <h1>Email Verification</h1>
-  <p id="message">Checking your email verification status...</p>
-  <button id="loginButton" hidden onclick="location.href='login.html'">Go to Login</button>
+  <div class="logo">✉</div>
+  <h1 id="heading">Verify Your Email</h1>
+  <p>Enter the 6-digit code we sent to</p>
+  <p id="emailLabel">Checking your account...</p>
+  <form id="otpForm">
+    <input id="otpCode" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="6" pattern="[0-9]{6}" placeholder="000000" aria-label="6-digit verification code" required>
+    <button id="verifyButton" type="submit">Verify Email</button>
+  </form>
+  <p id="message" role="status" aria-live="polite"></p>
+  <button id="resendButton" class="secondary" type="button">Resend Code</button>
+  <button id="loginButton" class="secondary" type="button" hidden onclick="location.href='login.html'">Back to Login</button>
+  <div class="footer">SECURE DIGITAL WALLET</div>
 </main>
-
 <script type="module">
-import { auth, db } from "./js/firebase.js";
-import {
-  onAuthStateChanged,
-  reload,
-  getIdToken
-} from "https://www.gstatic.com/firebasejs/11.10.0/firebase-auth.js";
-import {
-  doc,
-  getDoc,
-  updateDoc,
-  serverTimestamp
-} from "https://www.gstatic.com/firebasejs/11.10.0/firebase-firestore.js";
-
+import { auth, API_BASE_URL, onAuthStateChanged } from "./js/firebase.js";
+import { getIdToken, reload } from "https://www.gstatic.com/firebasejs/11.10.0/firebase-auth.js";
+const form = document.getElementById("otpForm");
+const codeInput = document.getElementById("otpCode");
+const verifyButton = document.getElementById("verifyButton");
+const resendButton = document.getElementById("resendButton");
 const message = document.getElementById("message");
-const spinner = document.getElementById("spinner");
+const emailLabel = document.getElementById("emailLabel");
+const heading = document.getElementById("heading");
 const loginButton = document.getElementById("loginButton");
-
-function showLogin(text) {
-  spinner.hidden = true;
-  message.textContent = text;
-  loginButton.hidden = false;
+let currentUser = null;
+function showMessage(text, success=false){message.textContent=text;message.style.color=success?"#86d6a7":"#f0a3a3";}
+function setBusy(busy){verifyButton.disabled=busy;resendButton.disabled=busy;verifyButton.textContent=busy?"Please wait...":"Verify Email";}
+async function callOtp(endpoint, body={}){
+  if(!currentUser) throw new Error("Please log in again to verify your email.");
+  const token=await getIdToken(currentUser,true);
+  const response=await fetch(`${API_BASE_URL}/api/email-otp/${endpoint}`,{method:"POST",headers:{Authorization:`Bearer ${token}`,"Content-Type":"application/json"},body:JSON.stringify(body)});
+  const result=await response.json().catch(()=>({}));
+  if(!response.ok||!result.success) throw new Error(result.message||"Verification request failed.");
+  return result;
 }
-
-onAuthStateChanged(auth, async (user) => {
-  if (!user) {
-    showLogin("Your verification link has opened. Please log in with the verified Gmail and your password to continue.");
-    return;
-  }
-
-  try {
-    await reload(user);
-
-    if (!user.emailVerified) {
-      showLogin("Your Gmail has not been verified yet. Please open the verification link in your Gmail first.");
-      return;
-    }
-
-    await getIdToken(user, true);
-
-    const userRef = doc(db, "users", user.uid);
-    const snapshot = await getDoc(userRef);
-
-    if (!snapshot.exists()) {
-      showLogin("Your account profile was not found. Please contact MYZEN MONEY support.");
-      return;
-    }
-
-    const profile = snapshot.data();
-
-    if (profile.status === "unverified") {
-      await updateDoc(userRef, {
-        status: "pending",
-        updatedAt: serverTimestamp()
-      });
-    } else if (profile.status === "approved") {
-      message.textContent = "Your account is already approved. Please log in.";
-      setTimeout(() => location.replace("login.html"), 1800);
-      return;
-    } else if (profile.status !== "pending") {
-      showLogin("Your account status needs Admin assistance. Please contact support.");
-      return;
-    }
-
-    message.textContent = "Gmail verified successfully! Your account is now waiting for Admin approval.";
-    setTimeout(() => location.replace("pending.html"), 1800);
-
-  } catch (error) {
-    console.error("EMAIL VERIFICATION HANDLER:", error);
-    showLogin("Verification was completed, but we could not update your account. Please log in again. " + (error.code || ""));
-  }
+onAuthStateChanged(auth,(user)=>{
+  currentUser=user;
+  if(!user){heading.textContent="Login Required";emailLabel.textContent="No active registration session";showMessage("Please log in with your registered email and password, then request a new code.");form.hidden=true;resendButton.hidden=true;loginButton.hidden=false;return;}
+  emailLabel.textContent=user.email||"Your email address";
 });
+form.addEventListener("submit",async(event)=>{
+  event.preventDefault();
+  const code=codeInput.value.trim();
+  if(!/^\d{6}$/.test(code)){showMessage("Please enter the 6-digit code.");return;}
+  setBusy(true);
+  try{
+    await callOtp("verify",{code});
+    await reload(currentUser);
+    await getIdToken(currentUser,true);
+    heading.textContent="Email Verified!";
+    showMessage("Your email is verified. Your account is waiting for Admin approval.",true);
+    form.hidden=true;resendButton.hidden=true;
+    setTimeout(()=>location.replace("pending.html"),1600);
+  }catch(error){showMessage(error.message||"Unable to verify code.");}
+  finally{setBusy(false);}
+});
+resendButton.addEventListener("click",async()=>{
+  setBusy(true);
+  try{await callOtp("send");showMessage("A new code has been sent. Check your Inbox and Spam folder.",true);codeInput.value="";}
+  catch(error){showMessage(error.message||"Unable to resend code.");}
+  finally{setBusy(false);}
+});
+codeInput.addEventListener("input",()=>{codeInput.value=codeInput.value.replace(/\D/g,"").slice(0,6);});
 </script>
-<script src="js/language.js?v=20261127-global"></script>
+<script src="js/language.js?v=20261203-email-otp"></script>
 </body>
 </html>

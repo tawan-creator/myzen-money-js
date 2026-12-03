@@ -1,12 +1,11 @@
-﻿
 
-import { auth, db } from "./firebase.js";
+
+import { auth, db, API_BASE_URL } from "./firebase.js";
 
 import {
   createUserWithEmailAndPassword,
   signInWithEmailAndPassword,
   updateProfile,
-  sendEmailVerification,
   signOut,
   reload,
   getIdToken,
@@ -392,16 +391,11 @@ if (form) {
       // 9. EMAIL VERIFICATION
       // ====================================
 
-      registrationStep =
-        "Sending email verification";
+      registrationStep = "Sending 6-digit email OTP";
 
       if (user.emailVerified) {
-
         await reload(user);
         await getIdToken(user, true);
-
-        registrationStep =
-          "Updating profile status (updateDoc)";
 
         await updateDoc(userRef, {
           status: "pending",
@@ -409,38 +403,44 @@ if (form) {
         });
 
         showMessage(
-          "Email verified. Your account is waiting for Admin approval.",
+          "Email already verified. Your account is waiting for Admin approval.",
           "success"
         );
 
         setTimeout(() => {
-          window.location.href = "pending.html";
-        }, 2000);
+          window.location.replace("pending.html");
+        }, 1500);
 
       } else {
-
-        const actionCodeSettings = {
-          url:
-            "https://www.myzenmoney.app/verify-email.html",
-          handleCodeInApp: true
-        };
-
-        await sendEmailVerification(
-          user,
-          actionCodeSettings
+        const token = await getIdToken(user, true);
+        const response = await fetch(
+          `${API_BASE_URL}/api/email-otp/send`,
+          {
+            method: "POST",
+            headers: {
+              "Authorization": `Bearer ${token}`,
+              "Content-Type": "application/json"
+            },
+            body: JSON.stringify({})
+          }
         );
 
+        const result = await response.json().catch(() => ({}));
+        if (!response.ok || !result.success) {
+          const error = new Error(result.message || "Unable to send verification code.");
+          error.code = result.code || `HTTP_${response.status}`;
+          throw error;
+        }
+
         showMessage(
-          "Verification email sent. Please check your Gmail and click the verification link. Keep this browser open.",
+          "A 6-digit verification code has been sent to your email.",
           "success"
         );
 
         form.reset();
-
-        setLoading(
-          true,
-          "Verification Email Sent"
-        );
+        setTimeout(() => {
+          window.location.replace("verify-email.html");
+        }, 900);
       }
 
     } catch (error) {

@@ -1,5 +1,5 @@
 
-import { auth, db } from "./firebase.js";
+import { auth, db, API_BASE_URL } from "./firebase.js";
 
 import {
   signInWithEmailAndPassword,
@@ -7,7 +7,6 @@ import {
   reload,
   getIdToken,
   getIdTokenResult,
-  sendEmailVerification,
   sendPasswordResetEmail,
   setPersistence,
   browserSessionPersistence
@@ -271,16 +270,26 @@ if (resendButton) {
         return;
       }
 
-      await sendEmailVerification(temporaryUser);
-
-      await signOut(auth);
-      temporaryUser = null;
-
-      showMessage(
-        "resendMessage",
-        "Verification email sent! Check your Inbox and Spam folder.",
-        "#15803d"
+      const token = await getIdToken(temporaryUser, true);
+      const response = await fetch(
+        `${API_BASE_URL}/api/email-otp/send`,
+        {
+          method: "POST",
+          headers: {
+            "Authorization": `Bearer ${token}`,
+            "Content-Type": "application/json"
+          },
+          body: JSON.stringify({})
+        }
       );
+
+      const result = await response.json().catch(() => ({}));
+      if (!response.ok || !result.success) {
+        throw new Error(result.message || "Unable to send verification code.");
+      }
+
+      window.location.replace("verify-email.html");
+      return;
 
     } catch (error) {
       console.error("Resend verification error:", error);

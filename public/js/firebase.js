@@ -180,7 +180,8 @@ export {
   app,
   auth,
   db,
-  onAuthStateChanged
+  onAuthStateChanged,
+  API_BASE_URL
 };
 
 
