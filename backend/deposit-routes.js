@@ -221,8 +221,17 @@ async function fetchBitcoinFiatRates() {
     "https://api.coingecko.com/api/v3/simple/price" +
     "?ids=bitcoin&vs_currencies=thb,mmk&include_last_updated_at=true";
 
+  const apiKey = process.env.COINGECKO_DEMO_API_KEY;
+
+  if (!apiKey || !apiKey.trim()) {
+    throw new Error("COINGECKO_API_KEY_MISSING");
+  }
+
   const response = await fetch(endpoint, {
-    headers: { accept: "application/json" },
+    headers: {
+      accept: "application/json",
+      "x-cg-demo-api-key": apiKey.trim()
+    },
     signal: AbortSignal.timeout(10000)
   });
 
