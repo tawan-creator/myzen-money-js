@@ -1,0 +1,446 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MYZEN MONEY - Crypto Deposit</title>
+<style>
+:root {
+  --bg:#101010;
+  --card:#1d1d1d;
+  --gold:#e5bd58;
+  --text:#fff;
+  --muted:#999;
+  --danger:#ff7777;
+  --success:#70d69b;
+}
+* {box-sizing:border-box}
+body {
+  margin:0;padding:20px;background:var(--bg);
+  color:var(--text);font-family:Arial,sans-serif;
+}
+.container {max-width:460px;margin:20px auto}
+.header {
+  display:flex;justify-content:space-between;
+  align-items:center;gap:12px;margin-bottom:25px;
+}
+.logo {color:var(--gold);font-size:23px;font-weight:bold}
+.heading {color:var(--gold);font-size:13px}
+.card {
+  background:var(--card);padding:22px;
+  border-radius:16px;border:1px solid #333;
+}
+.label {color:var(--muted);font-size:12px;margin:18px 0 10px}
+.options {display:flex;gap:12px}
+.options button {
+  flex:1;background:#111;color:white;
+  border:1px solid #444;border-radius:10px;
+  padding:14px;cursor:pointer;font-size:15px;
+}
+.options button.active {
+  border:1px solid var(--gold);
+  color:var(--gold);background:#292316;
+}
+input,select {
+  width:100%;padding:15px;background:#111;
+  border:1px solid #444;border-radius:10px;
+  color:white;font-size:16px;outline:none;
+}
+input:focus,select:focus {border-color:var(--gold)}
+.info {
+  background:#292316;padding:15px;border-radius:10px;
+  margin-top:18px;overflow-wrap:anywhere;
+}
+.info-title {color:var(--gold);font-size:12px;font-weight:bold}
+.address {
+  margin-top:10px;padding:12px;background:#111;
+  border:1px solid #444;border-radius:8px;
+  line-height:1.5;overflow-wrap:anywhere;font-size:13px;
+}
+.secondary {
+  width:100%;padding:12px;margin-top:10px;
+  background:#292316;color:var(--gold);
+  border:1px solid var(--gold);border-radius:8px;
+  cursor:pointer;font-weight:bold;
+}
+.qr {
+  display:block;max-width:220px;width:100%;
+  margin:15px auto 5px;background:white;
+  padding:8px;border-radius:10px;
+}
+.submit {
+  width:100%;padding:16px;margin-top:22px;
+  background:var(--gold);color:#111;
+  border:0;border-radius:10px;
+  font-weight:bold;font-size:14px;cursor:pointer;
+}
+.submit:disabled {opacity:.45;cursor:not-allowed}
+.message {
+  display:none;margin-top:15px;padding:12px;
+  border-radius:8px;font-size:13px;line-height:1.5;
+  overflow-wrap:anywhere;
+}
+.message.error {display:block;background:#351c1c;color:#ffaaaa}
+.message.success {display:block;background:#173323;color:#9aebba}
+.muted {color:var(--muted);font-size:12px;line-height:1.6}
+.notice {
+  color:var(--muted);font-size:12px;
+  text-align:center;margin-top:20px;line-height:1.7;
+}
+.back {
+  display:block;text-align:center;margin-top:20px;
+  color:var(--gold);text-decoration:none;font-size:13px;
+}
+.hidden {display:none!important}
+</style>
+</head>
+<body>
+<div class="container">
+  <div class="header">
+    <div class="logo">MYZEN MONEY</div>
+    <div class="heading">CRYPTO DEPOSIT</div>
+  </div>
+
+  <div class="card">
+    <div class="label">SELECT DEPOSIT COIN</div>
+    <div class="options">
+      <button type="button" id="btc">BTC</button>
+      <button type="button" id="usdt" class="active">USDT</button>
+    </div>
+
+    <div class="label">DEPOSIT METHOD</div>
+    <div id="coinName">USDT (Tether)</div>
+
+    <div class="label">SELECT WALLET CURRENCY</div>
+    <div class="options">
+      <button type="button" id="thb" class="active">THB</button>
+      <button type="button" id="mmk">MMK</button>
+    </div>
+
+    <div class="label">DEPOSIT AMOUNT (<span id="amountCoin">USDT</span>)</div>
+    <input type="number" id="amount" min="0" step="any"
+      placeholder="Enter crypto amount" autocomplete="off">
+
+    <div class="label">SELECT NETWORK</div>
+    <select id="network" disabled>
+      <option value="">Loading available networks...</option>
+    </select>
+
+    <div class="info">
+      <div class="info-title">RECEIVING ADDRESS</div>
+      <div id="address" class="address">Loading deposit methods...</div>
+      <button type="button" id="copyAddress" class="secondary" disabled>
+        COPY ADDRESS
+      </button>
+      <img id="qrImage" class="qr hidden" alt="Crypto deposit QR code">
+      <p id="qrNotice" class="muted"></p>
+    </div>
+
+    <div class="label">TRANSACTION ID (TXID)</div>
+    <input type="text" id="txid" placeholder="Enter 64-character TXID"
+      autocomplete="off" spellcheck="false">
+
+    <p class="muted">
+      Enter the transaction ID after sending your crypto.
+      Only submit a transaction that you have actually made.
+    </p>
+
+    <button type="button" id="submitDeposit" class="submit" disabled>
+      SUBMIT DEPOSIT
+    </button>
+
+    <div id="message" class="message" role="status" aria-live="polite"></div>
+
+    <div class="notice">
+      Crypto deposits require manual or authorized-provider verification.
+      Submission does not mean the deposit is approved.
+      Your wallet will not be credited until verification and approval.
+      Never share your private key or recovery phrase.
+    </div>
+  </div>
+
+  <a class="back" href="dashboard.html">BACK TO DASHBOARD</a>
+</div>
+
+<script type="module">
+import { auth, onAuthStateChanged, API_BASE_URL }
+  from "./js/firebase.js";
+
+const $ = id => document.getElementById(id);
+
+let currentUser = null;
+let selectedCoin = "USDT";
+let selectedCurrency = "THB";
+let methods = [];
+let submitting = false;
+
+function showMessage(message, type = "error") {
+  const box = $("message");
+  box.textContent = message;
+  box.className = "message " + type;
+}
+
+function clearMessage() {
+  $("message").textContent = "";
+  $("message").className = "message";
+}
+
+function selectedMethod() {
+  const network = $("network").value;
+  return methods.find(method =>
+    method.coin === selectedCoin &&
+    method.network === network
+  ) || null;
+}
+
+function updateMethodDisplay() {
+  const method = selectedMethod();
+
+  $("address").textContent = method
+    ? method.address
+    : "No enabled receiving address is available for this selection.";
+
+  $("copyAddress").disabled = !method;
+
+  const qr = $("qrImage");
+  const qrNotice = $("qrNotice");
+
+  qr.classList.add("hidden");
+  qr.removeAttribute("src");
+  qrNotice.textContent = "";
+
+  if (method && method.qrUrl) {
+    try {
+      const url = new URL(method.qrUrl);
+      if (url.protocol === "https:" || url.protocol === "http:") {
+        qr.src = url.href;
+        qr.classList.remove("hidden");
+        qrNotice.textContent = "Confirm the network and address before sending.";
+      } else {
+        qrNotice.textContent = "QR image URL is not supported. Use the address above.";
+      }
+    } catch {
+      qrNotice.textContent = "QR image is unavailable. Use the address above.";
+    }
+  } else if (method) {
+    qrNotice.textContent = "QR image is not available. You can use the address above.";
+  }
+
+  $("submitDeposit").disabled =
+    !currentUser || !method || submitting;
+}
+
+function updateNetworks() {
+  const select = $("network");
+  const available = methods.filter(method =>
+    method.coin === selectedCoin
+  );
+
+  select.innerHTML = "";
+
+  if (!available.length) {
+    const option = document.createElement("option");
+    option.value = "";
+    option.textContent = "No enabled network available";
+    select.appendChild(option);
+    select.disabled = true;
+  } else {
+    for (const method of available) {
+      const option = document.createElement("option");
+      option.value = method.network;
+
+      const labels = {
+        BITCOIN: "Bitcoin Network",
+        TRC20: "USDT TRC20 (TRON)",
+        ERC20: "USDT ERC20 (Ethereum)"
+      };
+
+      option.textContent = labels[method.network] || method.network;
+      select.appendChild(option);
+    }
+
+    select.disabled = false;
+  }
+
+  updateMethodDisplay();
+}
+
+function selectCoin(coin) {
+  selectedCoin = coin;
+  $("btc").classList.toggle("active", coin === "BTC");
+  $("usdt").classList.toggle("active", coin === "USDT");
+  $("coinName").textContent =
+    coin === "BTC" ? "Bitcoin (BTC)" : "USDT (Tether)";
+  $("amountCoin").textContent = coin;
+  $("amount").value = "";
+  $("txid").value = "";
+  clearMessage();
+  updateNetworks();
+}
+
+function selectCurrency(currency) {
+  selectedCurrency = currency;
+  $("thb").classList.toggle("active", currency === "THB");
+  $("mmk").classList.toggle("active", currency === "MMK");
+  clearMessage();
+}
+
+async function loadMethods(user) {
+  currentUser = user;
+  $("submitDeposit").disabled = true;
+  $("network").disabled = true;
+  $("address").textContent = "Loading deposit methods...";
+
+  try {
+    const token = await user.getIdToken();
+
+    const response = await fetch(
+      `${API_BASE_URL}/api/crypto/deposit/methods`,
+      {
+        method: "GET",
+        headers: {
+          Authorization: `Bearer ${token}`
+        }
+      }
+    );
+
+    const data = await response.json().catch(() => ({}));
+
+    if (!response.ok) {
+      throw new Error(data.message || `Unable to load methods (${response.status}).`);
+    }
+
+    methods = Array.isArray(data.methods) ? data.methods : [];
+
+    if (!methods.length) {
+      $("network").innerHTML =
+        '<option value="">No enabled crypto methods</option>';
+      $("address").textContent =
+        "Crypto deposits are currently unavailable. Please contact support.";
+      $("copyAddress").disabled = true;
+      $("qrImage").classList.add("hidden");
+      showMessage(
+        "No active crypto receiving address is configured by the administrator."
+      );
+      return;
+    }
+
+    clearMessage();
+    updateNetworks();
+
+  } catch (error) {
+    methods = [];
+    $("network").innerHTML =
+      '<option value="">Unable to load networks</option>';
+    $("address").textContent = "Unable to load receiving address.";
+    $("copyAddress").disabled = true;
+    $("submitDeposit").disabled = true;
+    showMessage(error.message || "Unable to connect to the crypto deposit service.");
+  }
+}
+
+$("btc").addEventListener("click", () => selectCoin("BTC"));
+$("usdt").addEventListener("click", () => selectCoin("USDT"));
+$("thb").addEventListener("click", () => selectCurrency("THB"));
+$("mmk").addEventListener("click", () => selectCurrency("MMK"));
+
+$("network").addEventListener("change", () => {
+  clearMessage();
+  updateMethodDisplay();
+});
+
+$("copyAddress").addEventListener("click", async () => {
+  const method = selectedMethod();
+  if (!method) return;
+
+  try {
+    await navigator.clipboard.writeText(method.address);
+    showMessage("Receiving address copied.", "success");
+  } catch {
+    showMessage("Copy failed. Please select and copy the address manually.");
+  }
+});
+
+$("submitDeposit").addEventListener("click", async () => {
+  if (!currentUser || submitting) return;
+
+  const method = selectedMethod();
+  const amount = Number($("amount").value);
+  const txid = $("txid").value.trim();
+
+  if (!method) {
+    showMessage("Please select an available crypto network.");
+    return;
+  }
+
+  if (!Number.isFinite(amount) || amount <= 0) {
+    showMessage("Please enter a valid crypto deposit amount.");
+    return;
+  }
+
+  if (!/^[a-fA-F0-9]{64}$/.test(txid)) {
+    showMessage("TXID must contain exactly 64 hexadecimal characters.");
+    return;
+  }
+
+  submitting = true;
+  $("submitDeposit").disabled = true;
+  $("submitDeposit").textContent = "SUBMITTING...";
+
+  try {
+    const token = await currentUser.getIdToken();
+
+    const response = await fetch(
+      `${API_BASE_URL}/api/crypto/deposits`,
+      {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${token}`
+        },
+        body: JSON.stringify({
+          coin: selectedCoin,
+          network: method.network,
+          walletCurrency: selectedCurrency,
+          amount,
+          txid
+        })
+      }
+    );
+
+    const data = await response.json().catch(() => ({}));
+
+    if (!response.ok) {
+      throw new Error(data.message || `Submission failed (${response.status}).`);
+    }
+
+    $("amount").value = "";
+    $("txid").value = "";
+
+    showMessage(
+      `Submitted successfully. Request ID: ${data.requestId}. Status: PENDING. Wallet credited: NO. Please wait for verification.`,
+      "success"
+    );
+
+  } catch (error) {
+    showMessage(error.message || "Unable to submit crypto deposit.");
+  } finally {
+    submitting = false;
+    $("submitDeposit").textContent = "SUBMIT DEPOSIT";
+    updateMethodDisplay();
+  }
+});
+
+onAuthStateChanged(auth, async user => {
+  if (!user) {
+    currentUser = null;
+    $("submitDeposit").disabled = true;
+    showMessage("Please log in to your MYZEN MONEY account.");
+    return;
+  }
+
+  await loadMethods(user);
+});
+</script>
+</body>
+</html>
