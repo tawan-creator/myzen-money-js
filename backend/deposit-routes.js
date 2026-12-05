@@ -615,6 +615,55 @@ router.post(
 // BTC PRICING AND FEE MANAGEMENT
 // ==========================================
 
+
+// GET /api/crypto/pricing (Approved customers)
+router.get(
+  "/crypto/pricing",
+  requireAuth,
+  async (req, res) => {
+    try {
+      if (!req.user || !req.user.uid) {
+        return error(res, 401, "Authentication required.");
+      }
+
+      const userSnap = await db
+        .collection("users")
+        .doc(req.user.uid)
+        .get();
+
+      if (!userSnap.exists ||
+          userSnap.data().status !== "approved") {
+        return error(res, 403, "Approved wallet required.");
+      }
+
+      const live = await fetchBitcoinFiatRates();
+
+      return res.json({
+        success: true,
+        provider: live.provider,
+        rates: live.rates,
+        fetchedAt: live.fetchedAt,
+        ageSeconds: live.ageSeconds
+      });
+
+    } catch (err) {
+      console.error("GET CUSTOMER BTC PRICING:", err);
+
+      const messages = {
+        COINGECKO_API_KEY_MISSING: "BTC rate service is not configured.",
+        BTC_RATE_PROVIDER_UNAVAILABLE: "Live BTC rate provider is unavailable.",
+        BTC_RATE_DATA_INVALID: "Live BTC/THB or BTC/MMK rate is unavailable.",
+        BTC_RATE_STALE: "Live BTC rate is stale. Please refresh later."
+      };
+
+      return error(
+        res,
+        503,
+        messages[err.message] || "Unable to load live BTC pricing."
+      );
+    }
+  }
+);
 // GET /api/admin/crypto/pricing
 router.get(
   "/admin/crypto/pricing",
