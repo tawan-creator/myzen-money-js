@@ -231,6 +231,328 @@ function createDepositRoutes({
     .collection("depositSettings")
     .doc("exchangeRates");
 
+// ==========================================
+// MYZEN MONEY CRYPTO DEPOSIT API
+// ==========================================
+
+const cryptoSettingsRef = db
+  .collection("depositSettings")
+  .doc("cryptoReceiveMethods");
+
+const cryptoMethodDefaults = [
+  { id: "BTC_BITCOIN", coin: "BTC", network: "BITCOIN", enabled: false, address: "", qrUrl: "" },
+  { id: "USDT_TRC20", coin: "USDT", network: "TRC20", enabled: false, address: "", qrUrl: "" },
+  { id: "USDT_ERC20", coin: "USDT", network: "ERC20", enabled: false, address: "", qrUrl: "" }
+];
+
+// ADMIN: Read crypto receive settings
+router.get(
+  "/admin/crypto/deposit-settings",
+  requireAuth,
+  requireAdmin,
+  async (req, res) => {
+    try {
+      const snap = await cryptoSettingsRef.get();
+      const saved = snap.exists ? snap.data().methods || [] : [];
+
+      const methods = cryptoMethodDefaults.map(def => {
+        const item = saved.find(m => m.id === def.id) || {};
+        return { ...def, ...item };
+      });
+
+      return res.json({ success: true, methods });
+    } catch (err) {
+      console.error("CRYPTO SETTINGS GET:", err);
+      return error(res, 500, "Unable to load crypto settings.");
+    }
+  }
+);
+
+// ADMIN: Save crypto receive addresses and enabled status
+router.put(
+  "/admin/crypto/deposit-settings",
+  requireAuth,
+  requireAdmin,
+  async (req, res) => {
+    try {
+      if (!Array.isArray(req.body.methods)) {
+        return error(res, 400, "Invalid crypto methods.");
+      }
+
+      const existingSnap = await cryptoSettingsRef.get();
+      const existingMethods = existingSnap.exists &&
+        Array.isArray(existingSnap.data().methods)
+          ? existingSnap.data().methods
+          : [];
+
+      const methods = cryptoMethodDefaults.map(def => {
+        const input = req.body.methods.find(
+          m => m && m.id === def.id
+        ) || {};
+
+        const existing = existingMethods.find(
+          m => m && m.id === def.id
+        ) || {};
+
+        const address = String(input.address || "").trim();
+
+        if (address.length > 200) {
+          throw new Error("INVALID_ADDRESS");
+        }
+
+        if (typeof input.enabled !== "undefined" &&
+            typeof input.enabled !== "boolean") {
+          throw new Error("INVALID_ENABLED");
+        }
+
+        return {
+          ...def,
+          address,
+          enabled: input.enabled === true && address.length > 0,
+          qrUrl: String(existing.qrUrl || "")
+        };
+      });
+
+      await cryptoSettingsRef.set({
+        methods,
+        updatedAt: FieldValue.serverTimestamp(),
+        updatedBy: req.user.uid
+      }, { merge: true });
+
+      return res.json({
+        success: true,
+        message: "Crypto receive settings saved.",
+        methods
+      });
+    } catch (err) {
+      if (err.message === "INVALID_ADDRESS" ||
+          err.message === "INVALID_ENABLED") {
+        return error(res, 400, "Invalid crypto receive settings.");
+      }
+
+      console.error("CRYPTO SETTINGS SAVE:", err);
+      return error(res, 500, "Unable to save crypto settings.");
+    }
+  }
+);
+
+// ADMIN: Upload crypto QR
+router.post(
+  "/admin/crypto/deposit-settings/:id/qr",
+  requireAuth,
+  requireAdmin,
+  upload.single("qr"),
+  async (req, res) => {
+    try {
+      const methodId = String(req.params.id || "");
+      const allowedIds = cryptoMethodDefaults.map(m => m.id);
+
+      if (!allowedIds.includes(methodId)) {
+        return error(res, 400, "Invalid crypto network.");
+      }
+
+      if (!req.file) {
+        return error(res, 400, "QR image is required.");
+      }
+
+      const snap = await cryptoSettingsRef.get();
+      const saved = snap.exists ? snap.data().methods || [] : [];
+
+      const methods = cryptoMethodDefaults.map(def => {
+        const old = saved.find(m => m.id === def.id) || {};
+        return { ...def, ...old };
+      });
+
+      const image = await uploadPaymentQR(req.file.buffer, methodId);
+
+      const updated = methods.map(m =>
+        m.id === methodId
+          ? { ...m, qrUrl: image.secure_url }
+          : m
+      );
+
+      await cryptoSettingsRef.set({
+        methods: updated,
+        updatedAt: FieldValue.serverTimestamp(),
+        updatedBy: req.user.uid
+      }, { merge: true });
+
+      return res.json({
+        success: true,
+        methodId,
+        qrUrl: image.secure_url
+      });
+    } catch (err) {
+      console.error("CRYPTO QR UPLOAD:", err);
+      return error(res, 500, "Unable to upload crypto QR.");
+    }
+  }
+);
+
+// CUSTOMER: Get enabled crypto deposit networks
+router.get(
+  "/crypto/deposit/methods",
+  requireAuth,
+  async (req, res) => {
+    try {
+      const userSnap = await db.collection("users")
+        .doc(req.user.uid).get();
+
+      if (!userSnap.exists ||
+          userSnap.data().status !== "approved") {
+        return error(res, 403, "Approved wallet required.");
+      }
+
+      const snap = await cryptoSettingsRef.get();
+      const saved = snap.exists ? snap.data().methods || [] : [];
+
+      const methods = cryptoMethodDefaults
+        .map(def => ({
+          ...def,
+          ...(saved.find(m => m.id === def.id) || {})
+        }))
+        .filter(m =>
+          m.enabled === true &&
+          typeof m.address === "string" &&
+          m.address.trim().length > 0
+        )
+        .map(m => ({
+          id: m.id,
+          coin: m.coin,
+          network: m.network,
+          address: m.address,
+          qrUrl: m.qrUrl || ""
+        }));
+
+      return res.json({ success: true, methods });
+    } catch (err) {
+      console.error("CRYPTO METHODS:", err);
+      return error(res, 500, "Unable to load crypto deposit methods.");
+    }
+  }
+);
+
+// CUSTOMER: Submit TXID for manual/provider verification
+// IMPORTANT: This endpoint NEVER credits wallet balance.
+router.post(
+  "/crypto/deposits",
+  requireAuth,
+  async (req, res) => {
+    try {
+      const userSnap = await db.collection("users")
+        .doc(req.user.uid).get();
+
+      if (!userSnap.exists ||
+          userSnap.data().status !== "approved") {
+        return error(res, 403, "Approved wallet required.");
+      }
+
+      const body = req.body || {};
+      const coin = String(body.coin || "").toUpperCase();
+      const network = String(body.network || "").toUpperCase();
+      const walletCurrency = String(body.walletCurrency || "").toUpperCase();
+      const txid = String(body.txid || "").trim();
+
+      const amount = Number(body.amount);
+
+      const validNetwork =
+        (coin === "BTC" && network === "BITCOIN") ||
+        (coin === "USDT" && ["TRC20", "ERC20"].includes(network));
+
+      if (!validNetwork ||
+          !["THB", "MMK"].includes(walletCurrency) ||
+          !Number.isFinite(amount) ||
+          amount <= 0 ||
+          amount > 1000000000000 ||
+          !/^[a-fA-F0-9]{64}$/.test(txid)) {
+        return error(res, 400, "Invalid crypto deposit information.");
+      }
+
+      const methodId = coin === "BTC"
+        ? "BTC_BITCOIN"
+        : `USDT_${network}`;
+
+      const settingsSnap = await cryptoSettingsRef.get();
+      const saved = settingsSnap.exists
+        ? settingsSnap.data().methods || []
+        : [];
+
+      const method = saved.find(m => m.id === methodId);
+
+      if (!method ||
+          method.enabled !== true ||
+          !String(method.address || "").trim()) {
+        return error(res, 400, "This crypto network is not available.");
+      }
+
+      const normalizedTxid = txid.toLowerCase();
+      const txidHash = crypto
+        .createHash("sha256")
+        .update(normalizedTxid)
+        .digest("hex");
+
+      const requestId = crypto.randomBytes(16).toString("hex");
+
+      const requestRef = db
+        .collection("cryptoDepositRequests")
+        .doc(requestId);
+
+      const txidRef = db
+        .collection("cryptoDepositTxids")
+        .doc(txidHash);
+
+      await db.runTransaction(async transaction => {
+        const existing = await transaction.get(txidRef);
+
+        if (existing.exists) {
+          throw new Error("DUPLICATE_TXID");
+        }
+
+        transaction.create(requestRef, {
+          uid: req.user.uid,
+          coin,
+          network,
+          methodId,
+          amount,
+          walletCurrency,
+          txid: normalizedTxid,
+          txidHash,
+          status: "pending",
+          verificationStatus: "unverified",
+          createdAt: FieldValue.serverTimestamp(),
+          updatedAt: FieldValue.serverTimestamp()
+        });
+
+        transaction.create(txidRef, {
+          requestId,
+          uid: req.user.uid,
+          createdAt: FieldValue.serverTimestamp()
+        });
+      });
+
+      return res.status(201).json({
+        success: true,
+        message: "TXID submitted. Deposit is pending verification.",
+        requestId,
+        status: "pending",
+        walletCredited: false
+      });
+
+    } catch (err) {
+      if (err.message === "DUPLICATE_TXID") {
+        return error(res, 409, "This TXID has already been submitted.");
+      }
+
+      console.error("CRYPTO DEPOSIT SUBMIT:", err);
+      return error(res, 500, "Unable to submit crypto deposit.");
+    }
+  }
+);
+
+// END MYZEN MONEY CRYPTO DEPOSIT API
+
+
+
   // ==========================================
   // ADMIN BOOTSTRAP
   // POST /api/admin/bootstrap
