@@ -1915,6 +1915,225 @@ if (els.country && els.currency) {
   });
 }
 
+
+/* =====================================
+   MYZEN MONEY CRYPTO DEPOSIT SETTINGS
+===================================== */
+
+const cryptoMethodsContainer = $("cryptoMethodList");
+const cryptoSettingsMessage = $("cryptoSettingsMessage");
+const cryptoSaveButton = $("saveCryptoSettings");
+const cryptoRefreshButton = $("refreshCryptoSettings");
+
+let cryptoConfiguredMethods = [];
+
+function cryptoEscape(value) {
+  return String(value ?? "").replace(/[&<>"']/g, char => ({
+    "&": "&amp;",
+    "<": "&lt;",
+    ">": "&gt;",
+    '"': "&quot;",
+    "'": "&#39;"
+  })[char]);
+}
+
+function setCryptoMessage(message, type = "info") {
+  if (!cryptoSettingsMessage) return;
+
+  cryptoSettingsMessage.textContent = message;
+  cryptoSettingsMessage.style.color =
+    type === "error" ? "#ff8585" :
+    type === "ok" ? "#9bd6a1" : "#d8b45a";
+}
+
+function renderCryptoSettings() {
+  if (!cryptoMethodsContainer) return;
+
+  if (!cryptoConfiguredMethods.length) {
+    cryptoMethodsContainer.innerHTML =
+      '<p style="color:#bdb6a5;">No crypto methods were returned by the server.</p>';
+    return;
+  }
+
+  cryptoMethodsContainer.innerHTML = cryptoConfiguredMethods.map(method => {
+    const id = cryptoEscape(method.id);
+    const address = cryptoEscape(method.address || "");
+    const qrUrl = cryptoEscape(method.qrUrl || "");
+    const title = cryptoEscape(
+      `${method.coin || ""} - ${method.network || ""}`
+    );
+
+    return `
+      <div data-crypto-card="${id}"
+        style="background:#191919;border:1px solid #51452c;border-radius:12px;padding:16px;">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;">
+          <h3 style="color:#e2bd62;margin:0;">${title}</h3>
+          <label style="display:flex;align-items:center;gap:8px;color:#eee;">
+            <input type="checkbox" data-crypto-enabled="${id}"
+              ${method.enabled === true ? "checked" : ""}>
+            Enabled
+          </label>
+        </div>
+
+        <label style="display:block;margin-top:14px;color:#c9c1af;">
+          Receiving wallet address
+        </label>
+        <textarea data-crypto-address="${id}" rows="2"
+          spellcheck="false"
+          placeholder="Enter ${title} receiving address"
+          style="box-sizing:border-box;width:100%;margin-top:6px;padding:11px;background:#090909;color:#f5f0df;border:1px solid #66552e;border-radius:8px;resize:vertical;">${address}</textarea>
+
+        <div style="display:flex;gap:16px;align-items:center;flex-wrap:wrap;margin-top:14px;">
+          ${qrUrl
+            ? `<img src="${qrUrl}" alt="${title} QR code"
+                style="width:110px;height:110px;object-fit:contain;background:#fff;border-radius:8px;padding:5px;">`
+            : '<span style="color:#aaa18e;font-size:13px;">No QR image uploaded</span>'}
+          <div style="flex:1;min-width:200px;">
+            <label style="display:block;color:#c9c1af;">Upload QR image (JPG, PNG, WEBP)</label>
+            <input type="file" id="cryptoQrFile-${id}"
+              accept="image/jpeg,image/png,image/webp"
+              style="display:block;margin-top:8px;color:#ddd;max-width:100%;">
+            <button type="button" data-crypto-upload="${id}"
+              style="margin-top:10px;background:#29251b;color:#e5c36b;border:1px solid #b89545;border-radius:8px;padding:9px 14px;cursor:pointer;">
+              Upload QR
+            </button>
+          </div>
+        </div>
+      </div>
+    `;
+  }).join("");
+}
+
+async function loadCryptoSettings() {
+  if (!cryptoMethodsContainer) return;
+
+  cryptoMethodsContainer.textContent = "Loading crypto deposit settings...";
+  setCryptoMessage("Connecting to crypto settings API...");
+
+  const data = await apiRequest("/api/admin/crypto/deposit-settings");
+
+  cryptoConfiguredMethods = Array.isArray(data.methods)
+    ? data.methods
+    : Array.isArray(data.settings?.methods)
+      ? data.settings.methods
+      : [];
+
+  renderCryptoSettings();
+  setCryptoMessage("Crypto settings loaded.", "ok");
+}
+
+async function saveCryptoSettings() {
+  if (!cryptoMethodsContainer) return;
+
+  const methods = cryptoConfiguredMethods.map(method => {
+    const addressInput = cryptoMethodsContainer.querySelector(
+      `[data-crypto-address="${CSS.escape(method.id)}"]`
+    );
+
+    const enabledInput = cryptoMethodsContainer.querySelector(
+      `[data-crypto-enabled="${CSS.escape(method.id)}"]`
+    );
+
+    return {
+      id: method.id,
+      address: addressInput ? addressInput.value.trim() : "",
+      enabled: enabledInput ? enabledInput.checked : false
+    };
+  });
+
+  if (methods.some(method => method.address.length > 200)) {
+    throw new Error("A receiving address is too long.");
+  }
+
+  await apiRequest("/api/admin/crypto/deposit-settings", {
+    method: "PUT",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ methods })
+  });
+
+  await loadCryptoSettings();
+  setCryptoMessage("Crypto deposit settings saved successfully.", "ok");
+}
+
+async function uploadCryptoQr(methodId) {
+  const fileInput = $(`cryptoQrFile-${methodId}`);
+  const file = fileInput?.files?.[0];
+
+  if (!file) {
+    throw new Error("Please select a QR image first.");
+  }
+
+  const allowedTypes = ["image/jpeg", "image/png", "image/webp"];
+
+  if (!allowedTypes.includes(file.type)) {
+    throw new Error("Only JPG, PNG, and WEBP images are allowed.");
+  }
+
+  if (file.size > 5 * 1024 * 1024) {
+    throw new Error("QR image must be 5 MB or smaller.");
+  }
+
+  const formData = new FormData();
+  formData.append("qr", file);
+
+  await apiRequest(
+    `/api/admin/crypto/deposit-settings/${encodeURIComponent(methodId)}/qr`,
+    {
+      method: "POST",
+      body: formData
+    }
+  );
+
+  await loadCryptoSettings();
+  setCryptoMessage("Crypto QR image uploaded successfully.", "ok");
+}
+
+if (cryptoSaveButton) {
+  cryptoSaveButton.addEventListener("click", async () => {
+    cryptoSaveButton.disabled = true;
+
+    try {
+      await saveCryptoSettings();
+    } catch (error) {
+      setCryptoMessage(error.message || "Unable to save crypto settings.", "error");
+    } finally {
+      cryptoSaveButton.disabled = false;
+    }
+  });
+}
+
+if (cryptoRefreshButton) {
+  cryptoRefreshButton.addEventListener("click", async () => {
+    cryptoRefreshButton.disabled = true;
+
+    try {
+      await loadCryptoSettings();
+    } catch (error) {
+      setCryptoMessage(error.message || "Unable to load crypto settings.", "error");
+    } finally {
+      cryptoRefreshButton.disabled = false;
+    }
+  });
+}
+
+if (cryptoMethodsContainer) {
+  cryptoMethodsContainer.addEventListener("click", async event => {
+    const button = event.target.closest("[data-crypto-upload]");
+    if (!button) return;
+
+    const methodId = button.dataset.cryptoUpload;
+    button.disabled = true;
+
+    try {
+      await uploadCryptoQr(methodId);
+    } catch (error) {
+      setCryptoMessage(error.message || "Unable to upload QR image.", "error");
+    } finally {
+      button.disabled = false;
+    }
+  });
+}
+
 /* =====================================
    ADMIN AUTHENTICATION
 ===================================== */
@@ -1967,6 +2186,7 @@ onAuthStateChanged(auth, async user => {
     const results = await Promise.allSettled([
       loadDeposits(),
       loadPaymentMethods(),
+      loadCryptoSettings(),
       loadExchangeRates(),
       loadInternationalTransfers(),
       loadUsers()

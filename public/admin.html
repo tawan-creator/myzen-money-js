@@ -960,6 +960,7 @@ footer span { color:var(--gold); }
 </style>
   <link rel="stylesheet" href="css/theme.css?v=20261127">
   <link rel="stylesheet" href="css/admin-blue.css?v=20261201-final-blue-white">
+  <link rel="stylesheet" href="css/admin-support.css">
 </head>
 
 <body class="myzen-admin">
@@ -1011,6 +1012,11 @@ footer span { color:var(--gold); }
       <a class="nav-link" href="#international-transfers">
         <span class="nav-icon">⇄</span>
         International Transfers
+      </a>
+
+      <a class="nav-link" href="#support-inbox">
+        <span class="nav-icon">SP</span>
+        Support Inbox
       </a>
 
       <a class="nav-link" href="#payment-settings">
@@ -1381,6 +1387,38 @@ footer span { color:var(--gold); }
           Loading withdrawal requests...
         </div>
       </section>
+      <section class="card" id="support-inbox">
+        <div class="section-heading">
+          <div class="heading-left">
+            <div class="heading-icon">✦</div>
+            <div>
+              <h2>MYZEN SUPPORT INBOX</h2>
+              <p class="muted">Read customer messages and reply in real time.</p>
+            </div>
+          </div>
+          <strong id="supportUnreadTotal" class="muted">0 unread</strong>
+        </div>
+        <div id="supportAdminStatus" class="support-admin-status" role="status">Checking administrator access...</div>
+        <div class="support-admin-layout">
+          <div class="support-admin-list">
+            <h3>Customers</h3>
+            <div id="supportAdminList" class="support-chat-list">
+              <p class="muted">Loading conversations...</p>
+            </div>
+          </div>
+          <div class="support-admin-chat">
+            <h3 id="supportSelectedTitle">Select a customer</h3>
+            <div id="supportAdminMessages" class="support-admin-messages">
+              <p class="muted">Choose a conversation to view messages.</p>
+            </div>
+            <form id="supportAdminReplyForm" class="support-admin-reply">
+              <textarea id="supportAdminReply" maxlength="2000" rows="2"
+                placeholder="Write a reply..." required></textarea>
+              <button id="supportAdminSend" type="submit">Send Reply</button>
+            </form>
+          </div>
+        </div>
+      </section>
       <section class="card" id="payment-settings">
 
         <div class="section-heading">
@@ -1549,6 +1587,41 @@ footer span { color:var(--gold); }
 
       </section>
 
+      <!-- MYZEN MONEY CRYPTO DEPOSIT SETTINGS -->
+      <section id="crypto-deposit-settings" class="admin-section" style="margin-top:28px;">
+        <div style="background:#111;border:1px solid #b89545;border-radius:14px;padding:22px;color:#f5f0df;">
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;">
+            <div>
+              <h2 style="color:#d8b45a;margin:0 0 6px;">Crypto Deposit Settings</h2>
+              <p style="color:#bdb6a5;margin:0;">Manage BTC and USDT receiving addresses and QR images.</p>
+            </div>
+            <button type="button" id="refreshCryptoSettings"
+              style="background:#29251b;color:#e5c36b;border:1px solid #b89545;border-radius:8px;padding:10px 16px;cursor:pointer;">
+              Refresh
+            </button>
+          </div>
+
+          <div id="cryptoSettingsMessage" role="status"
+            style="margin-top:14px;color:#d8b45a;"></div>
+
+          <div id="cryptoMethodList" style="display:grid;gap:16px;margin-top:18px;">
+            <p style="color:#bdb6a5;">Loading crypto deposit settings...</p>
+          </div>
+
+          <div style="margin-top:20px;">
+            <button type="button" id="saveCryptoSettings"
+              style="background:#c49b42;color:#111;font-weight:700;border:0;border-radius:8px;padding:12px 22px;cursor:pointer;">
+              Save Crypto Settings
+            </button>
+          </div>
+
+          <p style="font-size:12px;line-height:1.6;color:#aaa18e;margin:16px 0 0;">
+            Verify incoming transactions independently before approving deposits.
+            Saving an address or uploading a QR image does not verify blockchain payments.
+          </p>
+        </div>
+      </section>
+
     </div>
 
     <footer>
@@ -1559,8 +1632,10 @@ footer span { color:var(--gold); }
 
 </div>
 
-<script type="module" src="js/admin.js?v=20261201-analytics"></script>
+<script type="module" src="js/admin.js?v=20261205-crypto-admin"></script>
+<script type="module" src="js/admin-support.js?v=20261201-1"></script>
 
 <script src="js/language.js?v=20261127-global"></script>
 </body>
 </html>
+
