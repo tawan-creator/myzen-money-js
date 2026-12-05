@@ -1384,6 +1384,7 @@ async function saveExchangeRate(field, input, button, label) {
 // =====================================
 
 let cryptoDepositRecords = [];
+let cryptoDepositPricing = null;
 
 async function loadCryptoDeposits() {
   if (!els.cryptoDeposits) return;
@@ -1391,6 +1392,20 @@ async function loadCryptoDeposits() {
   els.cryptoDeposits.textContent = "Loading crypto deposit requests...";
 
   try {
+    cryptoDepositPricing = null;
+
+    try {
+      const pricing = await apiRequest("/api/admin/crypto/pricing");
+
+      if (pricing.rates &&
+          Number.isFinite(Number(pricing.rates.THB)) &&
+          Number.isFinite(Number(pricing.rates.MMK))) {
+        cryptoDepositPricing = pricing;
+      }
+    } catch (pricingError) {
+      console.warn("Unable to load live BTC rate for deposit cards:", pricingError);
+    }
+
     const data = await apiRequest("/api/admin/crypto/deposits");
     cryptoDepositRecords = Array.isArray(data.requests) ? data.requests : [];
 
@@ -1404,6 +1419,72 @@ async function loadCryptoDeposits() {
       const id = escapeHTML(item.id || "");
       const status = String(item.status || "pending").toLowerCase();
       const pending = status === "pending";
+
+      const coin = String(item.coin || "").toUpperCase();
+      const currency = String(item.walletCurrency || "").toUpperCase();
+      const btcRate = currency === "THB"
+        ? Number(cryptoDepositPricing?.rates?.THB)
+        : currency === "MMK"
+          ? Number(cryptoDepositPricing?.rates?.MMK)
+          : NaN;
+
+      const usdtRate = currency === "THB"
+        ? Number(cryptoDepositPricing?.usdtRates?.THB)
+        : currency === "MMK"
+          ? Number(cryptoDepositPricing?.usdtRates?.MMK)
+          : NaN;
+
+      const usdtAmount = Number(item.amount);
+      const hasUsdtRate =
+        coin === "USDT" &&
+        Number.isFinite(usdtRate) &&
+        usdtRate > 0;
+
+      const usdtRateDisplay = hasUsdtRate
+        ? `${usdtRate.toLocaleString("en-US", {
+            maximumFractionDigits: currency === "MMK" ? 0 : 2
+          })} ${currency} / USDT`
+        : "Unavailable";
+
+      const usdtEstimatedValue = hasUsdtRate &&
+        Number.isFinite(usdtAmount) &&
+        usdtAmount > 0
+          ? `${(usdtAmount * usdtRate).toLocaleString("en-US", {
+              minimumFractionDigits: currency === "THB" ? 2 : 0,
+              maximumFractionDigits: currency === "THB" ? 2 : 0
+            })} ${currency}`
+          : "Unavailable";
+
+      const usdtRateUpdated = cryptoDepositPricing?.usdtFetchedAt
+        ? formatDate(cryptoDepositPricing.usdtFetchedAt)
+        : "Unavailable";
+
+      const cryptoFeePercent = Number(cryptoDepositPricing?.fees?.[currency]);
+      const hasCryptoFee =
+        Number.isFinite(cryptoFeePercent) &&
+        cryptoFeePercent >= 0 &&
+        cryptoFeePercent <= 100;
+
+      const btcAmount = Number(item.amount);
+      const hasBtcRate =
+        coin === "BTC" &&
+        Number.isFinite(btcRate) &&
+        btcRate > 0;
+
+      const rateDisplay = hasBtcRate
+        ? `${btcRate.toLocaleString("en-US", {
+            maximumFractionDigits: currency === "MMK" ? 0 : 2
+          })} ${currency} / BTC`
+        : "Unavailable";
+
+      const estimatedValue = hasBtcRate &&
+        Number.isFinite(btcAmount) &&
+        btcAmount > 0
+          ? `${(btcAmount * btcRate).toLocaleString("en-US", {
+              minimumFractionDigits: currency === "THB" ? 2 : 0,
+              maximumFractionDigits: currency === "THB" ? 2 : 0
+            })} ${currency}`
+          : "Unavailable";
 
       const proofButton = item.hasProof
         ? `<button type="button" class="crypto-proof-btn" data-id="${id}">View Screenshot</button>`
@@ -1434,6 +1515,18 @@ async function loadCryptoDeposits() {
             <div><small>Coin / Network</small><br>${escapeHTML(item.coin || "-")} / ${escapeHTML(item.network || "-")}</div>
             <div><small>Crypto Amount</small><br>${escapeHTML(item.amount ?? "-")} ${escapeHTML(item.coin || "")}</div>
             <div><small>Wallet Currency</small><br>${escapeHTML(item.walletCurrency || "-")}</div>
+            ${coin === "BTC" ? `
+              <div><small>Current BTC Rate</small><br><strong style="color:#e5c36b;">${escapeHTML(rateDisplay)}</strong></div>
+              <div><small>Estimated Value (before fee)</small><br><strong style="color:#e5c36b;">${escapeHTML(estimatedValue)}</strong></div>
+            ` : ""}
+            ${coin === "USDT" ? `
+              <div><small>Current USDT Rate</small><br><strong style="color:#e5c36b;">${escapeHTML(usdtRateDisplay)}</strong></div>
+              <div><small>Estimated Value (before fee)</small><br><strong style="color:#e5c36b;">${escapeHTML(usdtEstimatedValue)}</strong></div>
+              <div><small>Rate Updated</small><br>${escapeHTML(usdtRateUpdated)}</div>
+              <div><small>${escapeHTML(currency)} Crypto Fee</small><br><strong style="color:#e5c36b;">${hasCryptoFee ? `${cryptoFeePercent}%` : "Unavailable"}</strong></div>
+              <div><small>Gross Credit Amount (Admin input)</small><br>${escapeHTML(item.creditAmount ?? "Enter during approval")}</div>
+              <div><small>Fee / Net Credit</small><br>Calculated during approval</div>
+            ` : ""}
             <div><small>Verification</small><br>${escapeHTML(item.verificationStatus || "unverified")}</div>
             <div><small>Submitted</small><br>${escapeHTML(formatDate(item.createdAt))}</div>
             <div><small>Credited Amount</small><br>${escapeHTML(item.creditAmount ?? "-")}</div>
@@ -1555,10 +1648,52 @@ async function approveCryptoDeposit(id, button) {
     }
   }
 
+  let usdtFeePreview = null;
+
+  if (!isBtc) {
+    const feePercent = Number(cryptoDepositPricing?.fees?.[currency]);
+
+    if (!Number.isFinite(feePercent) || feePercent < 0 || feePercent > 100) {
+      setCryptoDepositMessage(
+        `${currency} crypto fee settings are unavailable. Refresh pricing before approval.`,
+        "error"
+      );
+      return;
+    }
+
+    const minorUnit = currency === "THB" ? 100 : 1;
+    const grossMinor = Math.round(creditAmount * minorUnit);
+    const feeMinor = Math.ceil(grossMinor * feePercent / 100);
+    const netMinor = grossMinor - feeMinor;
+
+    if (netMinor <= 0) {
+      setCryptoDepositMessage("Net credit must be greater than zero after fee.", "error");
+      return;
+    }
+
+    const formatCryptoMoney = value =>
+      (value / minorUnit).toLocaleString("en-US", {
+        minimumFractionDigits: currency === "THB" ? 2 : 0,
+        maximumFractionDigits: currency === "THB" ? 2 : 0
+      });
+
+    usdtFeePreview = {
+      feePercent,
+      gross: formatCryptoMoney(grossMinor),
+      fee: formatCryptoMoney(feeMinor),
+      net: formatCryptoMoney(netMinor)
+    };
+  }
   const verified = confirm(
     isBtc
       ? "Have you independently verified this BTC transaction on the Bitcoin blockchain, including the destination address, BTC amount, confirmations and TXID? The backend will calculate the wallet credit using the live rate and saved fee."
-      : "Have you independently verified this transaction on the correct blockchain network, recipient address and amount, and checked that this TXID has not been used before?"
+      : `Have you independently verified this USDT transaction on the correct blockchain network, recipient address, amount and TXID?
+
+Gross Amount: ${usdtFeePreview.gross} ${currency}
+Fee (${usdtFeePreview.feePercent}%): ${usdtFeePreview.fee} ${currency}
+Net Wallet Credit: ${usdtFeePreview.net} ${currency}
+
+The backend will independently calculate and apply the saved fee.`
   );
 
   if (!verified) {
@@ -2415,7 +2550,7 @@ async function saveCryptoPricing() {
   await loadCryptoPricing();
 
   setBtcPricingMessage(
-    "BTC THB/MMK fees saved successfully.",
+    "BTC and USDT THB/MMK crypto fees saved successfully.",
     "ok"
   );
 }

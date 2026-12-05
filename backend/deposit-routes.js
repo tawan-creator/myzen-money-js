@@ -219,7 +219,7 @@ function validRate(value) {
 async function fetchBitcoinFiatRates() {
   const endpoint =
     "https://api.coingecko.com/api/v3/simple/price" +
-    "?ids=bitcoin&vs_currencies=thb,mmk&include_last_updated_at=true";
+    "?ids=bitcoin,tether&vs_currencies=thb,mmk&include_last_updated_at=true";
 
   const apiKey = process.env.COINGECKO_DEMO_API_KEY;
 
@@ -236,7 +236,7 @@ async function fetchBitcoinFiatRates() {
   });
 
   if (!response.ok) {
-    console.error("BTC COINGECKO HTTP ERROR:", {
+    console.error("COINGECKO CRYPTO RATE HTTP ERROR:", {
       status: response.status,
       statusText: response.statusText
     });
@@ -245,27 +245,52 @@ async function fetchBitcoinFiatRates() {
 
   const data = await response.json();
   const bitcoin = data && data.bitcoin;
+  const tether = data && data.tether;
 
-  const thb = Number(bitcoin && bitcoin.thb);
-  const mmk = Number(bitcoin && bitcoin.mmk);
-  const updatedAt = Number(bitcoin && bitcoin.last_updated_at);
+  const btcTHB = Number(bitcoin && bitcoin.thb);
+  const btcMMK = Number(bitcoin && bitcoin.mmk);
+  const btcUpdatedAt = Number(bitcoin && bitcoin.last_updated_at);
 
-  if (!validRate(thb) || !validRate(mmk) ||
-      !Number.isFinite(updatedAt) || updatedAt <= 0) {
+  const usdtTHB = Number(tether && tether.thb);
+  const usdtMMK = Number(tether && tether.mmk);
+  const usdtUpdatedAt = Number(tether && tether.last_updated_at);
+
+  if (!validRate(btcTHB) || !validRate(btcMMK) ||
+      !Number.isFinite(btcUpdatedAt) || btcUpdatedAt <= 0) {
     throw new Error("BTC_RATE_DATA_INVALID");
   }
 
-  const ageSeconds = Math.floor(Date.now() / 1000) - updatedAt;
+  if (!validRate(usdtTHB) || !validRate(usdtMMK) ||
+      !Number.isFinite(usdtUpdatedAt) || usdtUpdatedAt <= 0) {
+    throw new Error("USDT_RATE_DATA_INVALID");
+  }
 
-  if (ageSeconds < -30 || ageSeconds > 180) {
+  const now = Math.floor(Date.now() / 1000);
+  const btcAgeSeconds = now - btcUpdatedAt;
+  const usdtAgeSeconds = now - usdtUpdatedAt;
+
+  if (btcAgeSeconds < -30 || btcAgeSeconds > 180) {
     throw new Error("BTC_RATE_STALE");
+  }
+
+  if (usdtAgeSeconds < -30 || usdtAgeSeconds > 180) {
+    throw new Error("USDT_RATE_STALE");
   }
 
   return {
     provider: "CoinGecko",
-    rates: { THB: thb, MMK: mmk },
-    fetchedAt: new Date(updatedAt * 1000).toISOString(),
-    ageSeconds
+    rates: {
+      THB: btcTHB,
+      MMK: btcMMK
+    },
+    usdtRates: {
+      THB: usdtTHB,
+      MMK: usdtMMK
+    },
+    fetchedAt: new Date(btcUpdatedAt * 1000).toISOString(),
+    ageSeconds: btcAgeSeconds,
+    usdtFetchedAt: new Date(usdtUpdatedAt * 1000).toISOString(),
+    usdtAgeSeconds
   };
 }
 // CREATE ROUTES
@@ -642,8 +667,11 @@ router.get(
         success: true,
         provider: live.provider,
         rates: live.rates,
+        usdtRates: live.usdtRates,
         fetchedAt: live.fetchedAt,
-        ageSeconds: live.ageSeconds
+        ageSeconds: live.ageSeconds,
+        usdtFetchedAt: live.usdtFetchedAt,
+        usdtAgeSeconds: live.usdtAgeSeconds
       });
 
     } catch (err) {
@@ -653,7 +681,9 @@ router.get(
         COINGECKO_API_KEY_MISSING: "BTC rate service is not configured.",
         BTC_RATE_PROVIDER_UNAVAILABLE: "Live BTC rate provider is unavailable.",
         BTC_RATE_DATA_INVALID: "Live BTC/THB or BTC/MMK rate is unavailable.",
-        BTC_RATE_STALE: "Live BTC rate is stale. Please refresh later."
+        BTC_RATE_STALE: "Live BTC rate is stale. Please refresh later.",
+        USDT_RATE_DATA_INVALID: "Live USDT/THB or USDT/MMK rate is unavailable.",
+        USDT_RATE_STALE: "Live USDT rate is stale. Please refresh later."
       };
 
       return error(
@@ -682,8 +712,11 @@ router.get(
         success: true,
         provider: live.provider,
         rates: live.rates,
+        usdtRates: live.usdtRates,
         fetchedAt: live.fetchedAt,
         ageSeconds: live.ageSeconds,
+        usdtFetchedAt: live.usdtFetchedAt,
+        usdtAgeSeconds: live.usdtAgeSeconds,
         fees: {
           THB: Number(saved.feePercentTHB || 0),
           MMK: Number(saved.feePercentMMK || 0)
@@ -695,7 +728,9 @@ router.get(
       const messages = {
         BTC_RATE_PROVIDER_UNAVAILABLE: "Live BTC rate provider is unavailable.",
         BTC_RATE_DATA_INVALID: "Live BTC/THB or BTC/MMK rate is unavailable.",
-        BTC_RATE_STALE: "Live BTC rate is stale. Please refresh later."
+        BTC_RATE_STALE: "Live BTC rate is stale. Please refresh later.",
+        USDT_RATE_DATA_INVALID: "Live USDT/THB or USDT/MMK rate is unavailable.",
+        USDT_RATE_STALE: "Live USDT rate is stale. Please refresh later."
       };
 
       return error(
@@ -734,11 +769,11 @@ router.put(
 
       return res.json({
         success: true,
-        message: "BTC pricing fees saved.",
+        message: "BTC and USDT crypto fees saved.",
         fees: { THB: feePercentTHB, MMK: feePercentMMK }
       });
     } catch (err) {
-      console.error("SAVE BTC PRICING:", err);
+      console.error("SAVE CRYPTO PRICING:", err);
       return error(res, 500, "Unable to save BTC pricing fees.");
     }
   }
@@ -869,6 +904,7 @@ router.post(
 
       const initialDeposit = initialSnap.data();
       let btcPricing = null;
+      let cryptoFeeSettings = null;
 
       if (initialDeposit.coin === "BTC" &&
           initialDeposit.status !== "approved") {
@@ -938,6 +974,38 @@ router.post(
           factor,
           btcAmount
         };
+      } else if (
+        initialDeposit.coin === "USDT" &&
+        initialDeposit.status !== "approved"
+      ) {
+        const initialCurrency = String(
+          initialDeposit.walletCurrency || ""
+        ).toUpperCase();
+
+        if (!["THB", "MMK"].includes(initialCurrency)) {
+          return error(res, 400, "Invalid USDT wallet currency.");
+        }
+
+        const pricingSnap = await cryptoPricingRef.get();
+        const savedPricing = pricingSnap.exists
+          ? pricingSnap.data()
+          : {};
+
+        const feePercent = Number(
+          initialCurrency === "THB"
+            ? savedPricing.feePercentTHB ?? 0
+            : savedPricing.feePercentMMK ?? 0
+        );
+
+        if (!Number.isFinite(feePercent) ||
+            feePercent < 0 || feePercent > 100) {
+          return error(res, 503, "USDT fee configuration is invalid.");
+        }
+
+        cryptoFeeSettings = {
+          currency: initialCurrency,
+          feePercent
+        };
       }
 
       const result = await db.runTransaction(async transaction => {
@@ -955,7 +1023,9 @@ router.post(
             creditAmount: deposit.creditAmount,
             currency: deposit.walletCurrency,
             balanceAfter: deposit.balanceAfter,
-            btcPricing: deposit.btcPricing || null
+            btcPricing: deposit.btcPricing || null,
+            cryptoFeeAudit:
+              deposit.cryptoFeeAudit || deposit.btcPricing || null
           };
         }
 
@@ -1015,6 +1085,7 @@ router.post(
 
         let amountMinor;
         let btcAudit = null;
+        let cryptoFeeAudit = null;
 
         if (deposit.coin === "BTC") {
           if (!btcPricing ||
@@ -1041,6 +1112,51 @@ router.post(
             ),
             btcAmount: btcPricing.btcAmount
           };
+
+          cryptoFeeAudit = btcAudit;
+
+        } else if (deposit.coin === "USDT") {
+          if (!cryptoFeeSettings ||
+              cryptoFeeSettings.currency !== currency) {
+            throw new Error("USDT_FEE_SETTINGS_UNAVAILABLE");
+          }
+
+          const grossMinor = toMinor(
+            manualCreditAmount,
+            normalizedCurrency
+          );
+
+          if (grossMinor === null ||
+              !Number.isSafeInteger(grossMinor) ||
+              grossMinor <= 0) {
+            throw new Error("INVALID_CRYPTO_CREDIT_AMOUNT");
+          }
+
+          const feeMinor = Math.ceil(
+            grossMinor * cryptoFeeSettings.feePercent / 100
+          );
+
+          const netMinor = grossMinor - feeMinor;
+
+          if (!Number.isSafeInteger(feeMinor) ||
+              !Number.isSafeInteger(netMinor) ||
+              netMinor <= 0) {
+            throw new Error("INVALID_CRYPTO_CREDIT_AMOUNT");
+          }
+
+          amountMinor = netMinor;
+
+          cryptoFeeAudit = {
+            provider: "admin_manual",
+            fetchedAt: null,
+            exchangeRate: null,
+            feePercent: cryptoFeeSettings.feePercent,
+            grossCreditAmount: fromMinor(grossMinor, currency),
+            feeAmount: fromMinor(feeMinor, currency),
+            netCreditAmount: fromMinor(netMinor, currency),
+            usdtAmount: Number(deposit.amount)
+          };
+
         } else {
           amountMinor = toMinor(
             manualCreditAmount,
@@ -1087,6 +1203,7 @@ router.post(
           txidHash,
           creditAmount: finalCredit,
           ...(btcAudit ? { btcPricing: btcAudit } : {}),
+          ...(cryptoFeeAudit ? { cryptoFeeAudit } : {}),
           reviewedBy: req.user.uid,
           reviewedAt: FieldValue.serverTimestamp(),
           updatedAt: FieldValue.serverTimestamp(),
@@ -1117,6 +1234,7 @@ router.post(
           cryptoAmount: deposit.amount,
           txid,
           ...(btcAudit ? { btcPricing: btcAudit } : {}),
+          ...(cryptoFeeAudit ? { cryptoFeeAudit } : {}),
           createdAt: FieldValue.serverTimestamp()
         });
 
@@ -1125,7 +1243,8 @@ router.post(
           creditAmount: finalCredit,
           currency,
           balanceAfter: after,
-          btcPricing: btcAudit
+          btcPricing: btcAudit,
+          cryptoFeeAudit
         };
       });
 
@@ -1146,6 +1265,7 @@ router.post(
         CRYPTO_PROOF_MISSING: [400, "Payment screenshot is missing."],
         INVALID_CRYPTO_CREDIT_AMOUNT: [400, "Invalid credit amount for wallet currency."],
         BTC_PRICING_UNAVAILABLE: [503, "BTC pricing is unavailable or does not match this deposit."],
+        USDT_FEE_SETTINGS_UNAVAILABLE: [503, "USDT fee settings are unavailable. Please retry."],
         BTC_RATE_PROVIDER_UNAVAILABLE: [503, "Live BTC rate provider is unavailable."],
         BTC_RATE_DATA_INVALID: [503, "Live BTC/THB or BTC/MMK rate is unavailable."],
         BTC_RATE_STALE: [503, "Live BTC rate is stale. Please refresh and try again."],
