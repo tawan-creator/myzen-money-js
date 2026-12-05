@@ -1506,6 +1506,15 @@ async function approveCryptoDeposit(id, button) {
     return;
   }
 
+  const coin = String(record.coin || record.cryptoCoin || "").toUpperCase();
+
+  if (!["BTC", "USDT"].includes(coin)) {
+    setCryptoDepositMessage("Unsupported cryptocurrency.", "error");
+    return;
+  }
+
+  const isBtc = coin === "BTC";
+
   const txid = prompt("Enter verified blockchain TXID (64 hexadecimal characters):");
   if (txid === null) return;
 
@@ -1517,30 +1526,39 @@ async function approveCryptoDeposit(id, button) {
   }
 
   const currency = String(record.walletCurrency || "").toUpperCase();
-  const rawAmount = prompt(`Enter wallet credit amount in ${currency}:`);
-  if (rawAmount === null) return;
+  let creditAmount = null;
 
-  const amountText = rawAmount.trim();
-  const validAmount = currency === "MMK"
-    ? /^\d+$/.test(amountText)
-    : currency === "THB"
-      ? /^\d+(?:\.\d{1,2})?$/.test(amountText)
-      : false;
+  // BTC: backend calculates wallet credit.
+  // USDT: retain the existing manual credit workflow.
+  if (!isBtc) {
+    const rawAmount = prompt(`Enter wallet credit amount in ${currency}:`);
+    if (rawAmount === null) return;
 
-  const creditAmount = Number(amountText);
+    const amountText = rawAmount.trim();
 
-  if (!validAmount || !Number.isFinite(creditAmount) || creditAmount <= 0) {
-    setCryptoDepositMessage(
-      currency === "MMK"
-        ? "MMK credit must be a positive whole number."
-        : "THB credit must be positive with no more than 2 decimal places.",
-      "error"
-    );
-    return;
+    const validAmount = currency === "MMK"
+      ? /^\d+$/.test(amountText)
+      : currency === "THB"
+        ? /^\d+(?:\.\d{1,2})?$/.test(amountText)
+        : false;
+
+    creditAmount = Number(amountText);
+
+    if (!validAmount || !Number.isFinite(creditAmount) || creditAmount <= 0) {
+      setCryptoDepositMessage(
+        currency === "MMK"
+          ? "MMK credit must be a positive whole number."
+          : "THB credit must be positive with no more than 2 decimal places.",
+        "error"
+      );
+      return;
+    }
   }
 
   const verified = confirm(
-    "Have you independently verified this transaction on the correct blockchain network, recipient address and amount, and checked that this TXID has not been used before?"
+    isBtc
+      ? "Have you independently verified this BTC transaction on the Bitcoin blockchain, including the destination address, BTC amount, confirmations and TXID? The backend will calculate the wallet credit using the live rate and saved fee."
+      : "Have you independently verified this transaction on the correct blockchain network, recipient address and amount, and checked that this TXID has not been used before?"
   );
 
   if (!verified) {
@@ -1551,20 +1569,38 @@ async function approveCryptoDeposit(id, button) {
   button.disabled = true;
 
   try {
-    await apiRequest(
+    const payload = {
+      txid: cleanTxid,
+      verifiedOnChain: true
+    };
+
+    if (!isBtc) {
+      payload.creditAmount = creditAmount;
+    }
+
+    const response = await apiRequest(
       `/api/admin/crypto/deposits/${encodeURIComponent(id)}/approve`,
       {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          txid: cleanTxid,
-          creditAmount,
-          verifiedOnChain: true
-        })
+        body: JSON.stringify(payload)
       }
     );
 
-    setCryptoDepositMessage("Crypto deposit approved and wallet credited.", "ok");
+    const result = response.result || {};
+
+    if (isBtc && result.creditAmount !== undefined) {
+      setCryptoDepositMessage(
+        `BTC approved. Wallet credited: ${result.creditAmount} ${result.currency || currency}.`,
+        "ok"
+      );
+    } else {
+      setCryptoDepositMessage(
+        "Crypto deposit approved and wallet credited.",
+        "ok"
+      );
+    }
+
     await loadCryptoDeposits();
 
   } catch (error) {
@@ -1573,7 +1609,6 @@ async function approveCryptoDeposit(id, button) {
     button.disabled = false;
   }
 }
-
 async function rejectCryptoDeposit(id, button) {
   const reason = prompt("Enter the reason for rejecting this crypto deposit:");
   if (reason === null) return;
@@ -2192,6 +2227,23 @@ const cryptoMethodsContainer = $("cryptoMethodList");
 const cryptoSettingsMessage = $("cryptoSettingsMessage");
 const cryptoSaveButton = $("saveCryptoSettings");
 const cryptoRefreshButton = $("refreshCryptoSettings");
+const btcRateTHBElement = $("btcRateTHB");
+const btcRateMMKElement = $("btcRateMMK");
+const btcFeeTHBInput = $("btcFeeTHB");
+const btcFeeMMKInput = $("btcFeeMMK");
+const btcPricingMessage = $("btcPricingMessage");
+const btcPricingRefreshButton = $("refreshBtcPricing");
+const btcPricingSaveButton = $("saveBtcPricing");
+
+function setBtcPricingMessage(message, type = "info") {
+  if (!btcPricingMessage) return;
+
+  btcPricingMessage.textContent = message;
+  btcPricingMessage.style.color =
+    type === "error" ? "#ff8585" :
+    type === "ok" ? "#9bd6a1" : "#d8b45a";
+}
+
 
 let cryptoConfiguredMethods = [];
 
@@ -2272,6 +2324,101 @@ function renderCryptoSettings() {
   }).join("");
 }
 
+async function loadCryptoPricing() {
+  setBtcPricingMessage("Fetching live BTC exchange rates...");
+
+  if (btcRateTHBElement) btcRateTHBElement.textContent = "Loading...";
+  if (btcRateMMKElement) btcRateMMKElement.textContent = "Loading...";
+
+  try {
+    const data = await apiRequest("/api/admin/crypto/pricing");
+
+    if (!data.rates ||
+        !Number.isFinite(Number(data.rates.THB)) ||
+        !Number.isFinite(Number(data.rates.MMK))) {
+      throw new Error("Live BTC/THB or BTC/MMK rate is unavailable.");
+    }
+
+    if (btcRateTHBElement) {
+      btcRateTHBElement.textContent =
+        `${Number(data.rates.THB).toLocaleString("en-US", {
+          maximumFractionDigits: 2
+        })} THB`;
+    }
+
+    if (btcRateMMKElement) {
+      btcRateMMKElement.textContent =
+        `${Number(data.rates.MMK).toLocaleString("en-US", {
+          maximumFractionDigits: 0
+        })} MMK`;
+    }
+
+    if (btcFeeTHBInput) {
+      btcFeeTHBInput.value = String(data.fees?.THB ?? 0);
+    }
+
+    if (btcFeeMMKInput) {
+      btcFeeMMKInput.value = String(data.fees?.MMK ?? 0);
+    }
+
+    const fetchedDate = data.fetchedAt
+      ? new Date(data.fetchedAt).toLocaleString()
+      : "Unknown";
+
+    setBtcPricingMessage(
+      `Provider: ${data.provider || "Live API"} | Updated: ${fetchedDate} | Age: ${data.ageSeconds ?? "?"} seconds`,
+      "ok"
+    );
+
+    return data;
+
+  } catch (error) {
+    if (btcRateTHBElement) btcRateTHBElement.textContent = "Unavailable";
+    if (btcRateMMKElement) btcRateMMKElement.textContent = "Unavailable";
+
+    setBtcPricingMessage(
+      error.message || "Unable to load live BTC pricing.",
+      "error"
+    );
+
+    throw error;
+  }
+}
+
+async function saveCryptoPricing() {
+  const thbText = String(btcFeeTHBInput?.value ?? "").trim();
+  const mmkText = String(btcFeeMMKInput?.value ?? "").trim();
+
+  if (!thbText || !mmkText) {
+    throw new Error("Enter both THB and MMK fee percentages.");
+  }
+
+  const feePercentTHB = Number(thbText);
+  const feePercentMMK = Number(mmkText);
+
+  if (!Number.isFinite(feePercentTHB) ||
+      !Number.isFinite(feePercentMMK) ||
+      feePercentTHB < 0 || feePercentTHB > 100 ||
+      feePercentMMK < 0 || feePercentMMK > 100) {
+    throw new Error("THB and MMK fees must each be between 0 and 100 percent.");
+  }
+
+  await apiRequest("/api/admin/crypto/pricing", {
+    method: "PUT",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({
+      feePercentTHB,
+      feePercentMMK
+    })
+  });
+
+  await loadCryptoPricing();
+
+  setBtcPricingMessage(
+    "BTC THB/MMK fees saved successfully.",
+    "ok"
+  );
+}
 async function loadCryptoSettings() {
   if (!cryptoMethodsContainer) return;
 
@@ -2356,6 +2503,33 @@ async function uploadCryptoQr(methodId) {
   setCryptoMessage("Crypto QR image uploaded successfully.", "ok");
 }
 
+if (btcPricingRefreshButton) {
+  btcPricingRefreshButton.addEventListener("click", async () => {
+    btcPricingRefreshButton.disabled = true;
+
+    try {
+      await loadCryptoPricing();
+    } catch (error) {
+      setBtcPricingMessage(error.message, "error");
+    } finally {
+      btcPricingRefreshButton.disabled = false;
+    }
+  });
+}
+
+if (btcPricingSaveButton) {
+  btcPricingSaveButton.addEventListener("click", async () => {
+    btcPricingSaveButton.disabled = true;
+
+    try {
+      await saveCryptoPricing();
+    } catch (error) {
+      setBtcPricingMessage(error.message, "error");
+    } finally {
+      btcPricingSaveButton.disabled = false;
+    }
+  });
+}
 if (cryptoSaveButton) {
   cryptoSaveButton.addEventListener("click", async () => {
     cryptoSaveButton.disabled = true;
@@ -2455,6 +2629,7 @@ onAuthStateChanged(auth, async user => {
       loadDeposits(),
       loadPaymentMethods(),
       loadCryptoSettings(),
+      loadCryptoPricing(),
       loadExchangeRates(),
       loadInternationalTransfers(),
       loadCryptoDeposits(),

@@ -213,6 +213,48 @@ function validRate(value) {
 }
 
 // ==========================================
+// ==========================================
+// MYZEN MONEY BTC LIVE FIAT RATES
+// ==========================================
+async function fetchBitcoinFiatRates() {
+  const endpoint =
+    "https://api.coingecko.com/api/v3/simple/price" +
+    "?ids=bitcoin&vs_currencies=thb,mmk&include_last_updated_at=true";
+
+  const response = await fetch(endpoint, {
+    headers: { accept: "application/json" },
+    signal: AbortSignal.timeout(10000)
+  });
+
+  if (!response.ok) {
+    throw new Error("BTC_RATE_PROVIDER_UNAVAILABLE");
+  }
+
+  const data = await response.json();
+  const bitcoin = data && data.bitcoin;
+
+  const thb = Number(bitcoin && bitcoin.thb);
+  const mmk = Number(bitcoin && bitcoin.mmk);
+  const updatedAt = Number(bitcoin && bitcoin.last_updated_at);
+
+  if (!validRate(thb) || !validRate(mmk) ||
+      !Number.isFinite(updatedAt) || updatedAt <= 0) {
+    throw new Error("BTC_RATE_DATA_INVALID");
+  }
+
+  const ageSeconds = Math.floor(Date.now() / 1000) - updatedAt;
+
+  if (ageSeconds < -30 || ageSeconds > 180) {
+    throw new Error("BTC_RATE_STALE");
+  }
+
+  return {
+    provider: "CoinGecko",
+    rates: { THB: thb, MMK: mmk },
+    fetchedAt: new Date(updatedAt * 1000).toISOString(),
+    ageSeconds
+  };
+}
 // CREATE ROUTES
 // ==========================================
 
@@ -222,6 +264,9 @@ function createDepositRoutes({
   requireAuth
 }) {
   const router = express.Router();
+  const cryptoPricingRef = db
+    .collection("depositSettings")
+    .doc("cryptoPricing");
 
   const settingsRef = db
     .collection("depositSettings")
@@ -456,7 +501,10 @@ router.post(
       const coin = String(body.coin || "").toUpperCase();
       const network = String(body.network || "").toUpperCase();
       const walletCurrency = String(body.walletCurrency || "").toUpperCase();
-      const amount = Number(body.amount);
+      const amountText = String(body.amount ?? "").trim();
+      const amount = Number(amountText);
+      const validBtcAmount =
+        coin !== "BTC" || /^\d+(?:\.\d{1,8})?$/.test(amountText);
 
       const validNetwork =
         (coin === "BTC" && network === "BITCOIN") ||
@@ -467,6 +515,7 @@ router.post(
       if (!validNetwork ||
           !["THB", "MMK"].includes(walletCurrency) ||
           walletCurrency !== userCurrency ||
+          !validBtcAmount ||
           !Number.isFinite(amount) ||
           amount <= 0 ||
           amount > 1000000000000) {
@@ -549,6 +598,89 @@ router.post(
 
 
 // ==========================================
+// ==========================================
+// BTC PRICING AND FEE MANAGEMENT
+// ==========================================
+
+// GET /api/admin/crypto/pricing
+router.get(
+  "/admin/crypto/pricing",
+  requireAuth,
+  requireAdmin,
+  async (req, res) => {
+    try {
+      const [live, settingsSnap] = await Promise.all([
+        fetchBitcoinFiatRates(),
+        cryptoPricingRef.get()
+      ]);
+
+      const saved = settingsSnap.exists ? settingsSnap.data() : {};
+
+      return res.json({
+        success: true,
+        provider: live.provider,
+        rates: live.rates,
+        fetchedAt: live.fetchedAt,
+        ageSeconds: live.ageSeconds,
+        fees: {
+          THB: Number(saved.feePercentTHB || 0),
+          MMK: Number(saved.feePercentMMK || 0)
+        }
+      });
+    } catch (err) {
+      console.error("GET BTC PRICING:", err);
+
+      const messages = {
+        BTC_RATE_PROVIDER_UNAVAILABLE: "Live BTC rate provider is unavailable.",
+        BTC_RATE_DATA_INVALID: "Live BTC/THB or BTC/MMK rate is unavailable.",
+        BTC_RATE_STALE: "Live BTC rate is stale. Please refresh later."
+      };
+
+      return error(
+        res,
+        503,
+        messages[err.message] || "Unable to load live BTC pricing."
+      );
+    }
+  }
+);
+
+// PUT /api/admin/crypto/pricing
+router.put(
+  "/admin/crypto/pricing",
+  requireAuth,
+  requireAdmin,
+  async (req, res) => {
+    try {
+      const body = req.body || {};
+      const feePercentTHB = Number(body.feePercentTHB);
+      const feePercentMMK = Number(body.feePercentMMK);
+
+      if (!Number.isFinite(feePercentTHB) ||
+          !Number.isFinite(feePercentMMK) ||
+          feePercentTHB < 0 || feePercentTHB > 100 ||
+          feePercentMMK < 0 || feePercentMMK > 100) {
+        return error(res, 400, "Fee percentages must be between 0 and 100.");
+      }
+
+      await cryptoPricingRef.set({
+        feePercentTHB,
+        feePercentMMK,
+        updatedBy: req.user.uid,
+        updatedAt: FieldValue.serverTimestamp()
+      }, { merge: true });
+
+      return res.json({
+        success: true,
+        message: "BTC pricing fees saved.",
+        fees: { THB: feePercentTHB, MMK: feePercentMMK }
+      });
+    } catch (err) {
+      console.error("SAVE BTC PRICING:", err);
+      return error(res, 500, "Unable to save BTC pricing fees.");
+    }
+  }
+);
 // ADMIN CRYPTO DEPOSIT MANAGEMENT
 // ==========================================
 
@@ -644,7 +776,7 @@ router.get(
 );
 
 // POST /api/admin/crypto/deposits/:id/approve
-// Requires an administrator to verify the transaction on-chain first.
+// BTC uses server-calculated live fiat pricing. USDT keeps manual credit.
 router.post(
   "/admin/crypto/deposits/:id/approve",
   requireAuth,
@@ -653,7 +785,7 @@ router.post(
     try {
       const body = req.body || {};
       const txid = String(body.txid || "").trim().toLowerCase();
-      const creditAmount = Number(body.creditAmount);
+      const manualCreditAmount = Number(body.creditAmount);
 
       if (body.verifiedOnChain !== true) {
         return error(res, 400, "On-chain verification confirmation is required.");
@@ -665,6 +797,86 @@ router.post(
 
       const requestRef = db.collection("cryptoDepositRequests")
         .doc(req.params.id);
+
+      // Read request and obtain external pricing BEFORE Firestore transaction.
+      const initialSnap = await requestRef.get();
+
+      if (!initialSnap.exists) {
+        return error(res, 404, "Crypto deposit not found.");
+      }
+
+      const initialDeposit = initialSnap.data();
+      let btcPricing = null;
+
+      if (initialDeposit.coin === "BTC" &&
+          initialDeposit.status !== "approved") {
+        const initialCurrency = String(
+          initialDeposit.walletCurrency || ""
+        ).toUpperCase();
+
+        if (!["THB", "MMK"].includes(initialCurrency)) {
+          return error(res, 400, "Invalid BTC wallet currency.");
+        }
+
+        const [live, pricingSnap] = await Promise.all([
+          fetchBitcoinFiatRates(),
+          cryptoPricingRef.get()
+        ]);
+
+        const savedPricing = pricingSnap.exists
+          ? pricingSnap.data()
+          : {};
+
+        const feePercent = Number(
+          initialCurrency === "THB"
+            ? savedPricing.feePercentTHB ?? 0
+            : savedPricing.feePercentMMK ?? 0
+        );
+
+        if (!Number.isFinite(feePercent) ||
+            feePercent < 0 || feePercent > 100) {
+          return error(res, 503, "BTC fee configuration is invalid.");
+        }
+
+        const btcAmount = Number(initialDeposit.amount);
+        const exchangeRate = live.rates[initialCurrency];
+
+        if (!Number.isFinite(btcAmount) || btcAmount <= 0 ||
+            !validRate(exchangeRate)) {
+          return error(res, 400, "Invalid BTC amount or exchange rate.");
+        }
+
+        const factor = initialCurrency === "THB" ? 100 : 1;
+        const grossMinor = Math.floor(
+          btcAmount * exchangeRate * factor
+        );
+
+        if (!Number.isSafeInteger(grossMinor) || grossMinor <= 0) {
+          return error(res, 400, "Calculated BTC deposit amount is invalid.");
+        }
+
+        // Round fee upward to avoid crediting more than the configured net.
+        const feeMinor = Math.ceil(grossMinor * feePercent / 100);
+        const netMinor = grossMinor - feeMinor;
+
+        if (!Number.isSafeInteger(feeMinor) ||
+            !Number.isSafeInteger(netMinor) || netMinor <= 0) {
+          return error(res, 400, "BTC net wallet credit must be greater than zero.");
+        }
+
+        btcPricing = {
+          provider: live.provider,
+          fetchedAt: live.fetchedAt,
+          exchangeRate,
+          feePercent,
+          grossMinor,
+          feeMinor,
+          netMinor,
+          currency: initialCurrency,
+          factor,
+          btcAmount
+        };
+      }
 
       const result = await db.runTransaction(async transaction => {
         const requestSnap = await transaction.get(requestRef);
@@ -680,7 +892,8 @@ router.post(
             alreadyProcessed: true,
             creditAmount: deposit.creditAmount,
             currency: deposit.walletCurrency,
-            balanceAfter: deposit.balanceAfter
+            balanceAfter: deposit.balanceAfter,
+            btcPricing: deposit.btcPricing || null
           };
         }
 
@@ -699,12 +912,6 @@ router.post(
         const normalizedCurrency = String(
           deposit.walletCurrency || ""
         ).toUpperCase();
-
-        const amountMinor = toMinor(creditAmount, normalizedCurrency);
-
-        if (amountMinor === null) {
-          throw new Error("INVALID_CRYPTO_CREDIT_AMOUNT");
-        }
 
         const txidHash = crypto.createHash("sha256")
           .update(txid)
@@ -744,6 +951,49 @@ router.post(
           throw new Error("CRYPTO_CURRENCY_MISMATCH");
         }
 
+        let amountMinor;
+        let btcAudit = null;
+
+        if (deposit.coin === "BTC") {
+          if (!btcPricing ||
+              btcPricing.currency !== currency ||
+              btcPricing.btcAmount !== Number(deposit.amount)) {
+            throw new Error("BTC_PRICING_UNAVAILABLE");
+          }
+
+          amountMinor = btcPricing.netMinor;
+
+          btcAudit = {
+            provider: btcPricing.provider,
+            fetchedAt: btcPricing.fetchedAt,
+            exchangeRate: btcPricing.exchangeRate,
+            feePercent: btcPricing.feePercent,
+            grossCreditAmount: fromMinor(
+              btcPricing.grossMinor, currency
+            ),
+            feeAmount: fromMinor(
+              btcPricing.feeMinor, currency
+            ),
+            netCreditAmount: fromMinor(
+              btcPricing.netMinor, currency
+            ),
+            btcAmount: btcPricing.btcAmount
+          };
+        } else {
+          amountMinor = toMinor(
+            manualCreditAmount,
+            normalizedCurrency
+          );
+
+          if (amountMinor === null) {
+            throw new Error("INVALID_CRYPTO_CREDIT_AMOUNT");
+          }
+        }
+
+        if (!Number.isSafeInteger(amountMinor) || amountMinor <= 0) {
+          throw new Error("INVALID_CRYPTO_CREDIT_AMOUNT");
+        }
+
         const oldBalance = Number(user.balance || 0);
         const oldMinor = currency === "THB"
           ? Math.round(oldBalance * 100)
@@ -761,6 +1011,7 @@ router.post(
 
         const before = fromMinor(oldMinor, currency);
         const after = fromMinor(newMinor, currency);
+        const finalCredit = fromMinor(amountMinor, currency);
 
         transaction.update(userRef, {
           balance: after,
@@ -772,7 +1023,8 @@ router.post(
           verificationStatus: "verified",
           txid,
           txidHash,
-          creditAmount: fromMinor(amountMinor, currency),
+          creditAmount: finalCredit,
+          ...(btcAudit ? { btcPricing: btcAudit } : {}),
           reviewedBy: req.user.uid,
           reviewedAt: FieldValue.serverTimestamp(),
           updatedAt: FieldValue.serverTimestamp(),
@@ -792,7 +1044,7 @@ router.post(
           uid: deposit.uid,
           direction: "credit",
           type: "crypto_deposit",
-          amount: fromMinor(amountMinor, currency),
+          amount: finalCredit,
           currency,
           balanceBefore: before,
           balanceAfter: after,
@@ -802,14 +1054,16 @@ router.post(
           cryptoNetwork: deposit.network,
           cryptoAmount: deposit.amount,
           txid,
+          ...(btcAudit ? { btcPricing: btcAudit } : {}),
           createdAt: FieldValue.serverTimestamp()
         });
 
         return {
           alreadyProcessed: false,
-          creditAmount: fromMinor(amountMinor, currency),
+          creditAmount: finalCredit,
           currency,
-          balanceAfter: after
+          balanceAfter: after,
+          btcPricing: btcAudit
         };
       });
 
@@ -829,6 +1083,10 @@ router.post(
         CRYPTO_DEPOSIT_NOT_PENDING: [409, "Crypto deposit is not pending."],
         CRYPTO_PROOF_MISSING: [400, "Payment screenshot is missing."],
         INVALID_CRYPTO_CREDIT_AMOUNT: [400, "Invalid credit amount for wallet currency."],
+        BTC_PRICING_UNAVAILABLE: [503, "BTC pricing is unavailable or does not match this deposit."],
+        BTC_RATE_PROVIDER_UNAVAILABLE: [503, "Live BTC rate provider is unavailable."],
+        BTC_RATE_DATA_INVALID: [503, "Live BTC/THB or BTC/MMK rate is unavailable."],
+        BTC_RATE_STALE: [503, "Live BTC rate is stale. Please refresh and try again."],
         USER_NOT_FOUND: [404, "Wallet user not found."],
         USER_NOT_APPROVED: [403, "Wallet user is not approved."],
         CRYPTO_CURRENCY_MISMATCH: [400, "Deposit currency does not match the wallet."],

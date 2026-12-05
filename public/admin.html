@@ -1624,6 +1624,74 @@ footer span { color:var(--gold); }
             </button>
           </div>
 
+          <div id="btcPricingCard"
+            style="margin-top:22px;padding:18px;background:#191919;border:1px solid #8b713c;border-radius:12px;">
+
+            <h3 style="color:#e2bd62;margin:0 0 14px;">
+              BTC Live Exchange Rates & Fees
+            </h3>
+
+            <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:12px;">
+
+              <div style="padding:14px;background:#090909;border-radius:8px;">
+                <div style="color:#aaa18e;font-size:12px;">BTC / THB</div>
+                <strong id="btcRateTHB" style="display:block;color:#f5f0df;margin-top:8px;">
+                  Loading...
+                </strong>
+              </div>
+
+              <div style="padding:14px;background:#090909;border-radius:8px;">
+                <div style="color:#aaa18e;font-size:12px;">BTC / MMK</div>
+                <strong id="btcRateMMK" style="display:block;color:#f5f0df;margin-top:8px;">
+                  Loading...
+                </strong>
+              </div>
+
+            </div>
+
+            <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:12px;margin-top:18px;">
+
+              <label style="color:#c9c1af;">
+                THB Fee (%)
+                <input id="btcFeeTHB" type="number" min="0" max="100" step="0.01"
+                  value="0"
+                  style="box-sizing:border-box;width:100%;margin-top:7px;padding:11px;background:#090909;color:#f5f0df;border:1px solid #66552e;border-radius:8px;">
+              </label>
+
+              <label style="color:#c9c1af;">
+                MMK Fee (%)
+                <input id="btcFeeMMK" type="number" min="0" max="100" step="0.01"
+                  value="0"
+                  style="box-sizing:border-box;width:100%;margin-top:7px;padding:11px;background:#090909;color:#f5f0df;border:1px solid #66552e;border-radius:8px;">
+              </label>
+
+            </div>
+
+            <div id="btcPricingMessage" role="status"
+              style="margin-top:14px;color:#d8b45a;">
+              Loading BTC pricing...
+            </div>
+
+            <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:14px;">
+
+              <button type="button" id="refreshBtcPricing"
+                style="background:#29251b;color:#e5c36b;border:1px solid #b89545;border-radius:8px;padding:11px 16px;cursor:pointer;">
+                Refresh Live Rates
+              </button>
+
+              <button type="button" id="saveBtcPricing"
+                style="background:#c49b42;color:#111;font-weight:700;border:0;border-radius:8px;padding:11px 16px;cursor:pointer;">
+                Save BTC Fees
+              </button>
+
+            </div>
+
+            <p style="font-size:12px;line-height:1.6;color:#aaa18e;margin:12px 0 0;">
+              BTC wallet credit is calculated automatically using the live exchange rate and saved currency-specific fee.
+              USDT continues to use manual wallet credit.
+            </p>
+
+          </div>
           <p style="font-size:12px;line-height:1.6;color:#aaa18e;margin:16px 0 0;">
             Verify incoming transactions independently before approving deposits.
             Saving an address or uploading a QR image does not verify blockchain payments.
