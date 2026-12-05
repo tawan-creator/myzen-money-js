@@ -227,6 +227,10 @@ async function fetchBitcoinFiatRates() {
   });
 
   if (!response.ok) {
+    console.error("BTC COINGECKO HTTP ERROR:", {
+      status: response.status,
+      statusText: response.statusText
+    });
     throw new Error("BTC_RATE_PROVIDER_UNAVAILABLE");
   }
 
