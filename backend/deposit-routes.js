@@ -432,12 +432,15 @@ router.get(
   }
 );
 
-// CUSTOMER: Submit TXID for manual/provider verification
-// IMPORTANT: This endpoint NEVER credits wallet balance.
+// CUSTOMER: Submit crypto deposit screenshot
+// Screenshot is private evidence. This endpoint NEVER credits wallet balance.
 router.post(
   "/crypto/deposits",
   requireAuth,
+  upload.single("proof"),
   async (req, res) => {
+    let uploadedProof = null;
+
     try {
       const userSnap = await db.collection("users")
         .doc(req.user.uid).get();
@@ -447,25 +450,31 @@ router.post(
         return error(res, 403, "Approved wallet required.");
       }
 
+      const user = userSnap.data();
       const body = req.body || {};
+
       const coin = String(body.coin || "").toUpperCase();
       const network = String(body.network || "").toUpperCase();
       const walletCurrency = String(body.walletCurrency || "").toUpperCase();
-      const txid = String(body.txid || "").trim();
-
       const amount = Number(body.amount);
 
       const validNetwork =
         (coin === "BTC" && network === "BITCOIN") ||
         (coin === "USDT" && ["TRC20", "ERC20"].includes(network));
 
+      const userCurrency = currencyFor(normalizeCountry(user.country));
+
       if (!validNetwork ||
           !["THB", "MMK"].includes(walletCurrency) ||
+          walletCurrency !== userCurrency ||
           !Number.isFinite(amount) ||
           amount <= 0 ||
-          amount > 1000000000000 ||
-          !/^[a-fA-F0-9]{64}$/.test(txid)) {
+          amount > 1000000000000) {
         return error(res, 400, "Invalid crypto deposit information.");
+      }
+
+      if (!req.file) {
+        return error(res, 400, "Payment screenshot is required.");
       }
 
       const methodId = coin === "BTC"
@@ -485,70 +494,415 @@ router.post(
         return error(res, 400, "This crypto network is not available.");
       }
 
-      const normalizedTxid = txid.toLowerCase();
-      const txidHash = crypto
-        .createHash("sha256")
-        .update(normalizedTxid)
-        .digest("hex");
-
       const requestId = crypto.randomBytes(16).toString("hex");
+
+      uploadedProof = await uploadToCloudinary(
+        req.file.buffer,
+        requestId
+      );
 
       const requestRef = db
         .collection("cryptoDepositRequests")
         .doc(requestId);
 
-      const txidRef = db
-        .collection("cryptoDepositTxids")
-        .doc(txidHash);
-
-      await db.runTransaction(async transaction => {
-        const existing = await transaction.get(txidRef);
-
-        if (existing.exists) {
-          throw new Error("DUPLICATE_TXID");
-        }
-
-        transaction.create(requestRef, {
-          uid: req.user.uid,
-          coin,
-          network,
-          methodId,
-          amount,
-          walletCurrency,
-          txid: normalizedTxid,
-          txidHash,
-          status: "pending",
-          verificationStatus: "unverified",
-          createdAt: FieldValue.serverTimestamp(),
-          updatedAt: FieldValue.serverTimestamp()
-        });
-
-        transaction.create(txidRef, {
-          requestId,
-          uid: req.user.uid,
-          createdAt: FieldValue.serverTimestamp()
-        });
+      await requestRef.create({
+        uid: req.user.uid,
+        coin,
+        network,
+        methodId,
+        amount,
+        walletCurrency,
+        status: "pending",
+        verificationStatus: "unverified",
+        proof: {
+          publicId: uploadedProof.public_id,
+          format: uploadedProof.format,
+          resourceType: "image",
+          storageType: "authenticated"
+        },
+        createdAt: FieldValue.serverTimestamp(),
+        updatedAt: FieldValue.serverTimestamp()
       });
 
       return res.status(201).json({
         success: true,
-        message: "TXID submitted. Deposit is pending verification.",
+        message: "Screenshot submitted. Waiting for blockchain verification.",
         requestId,
         status: "pending",
         walletCredited: false
       });
 
     } catch (err) {
-      if (err.message === "DUPLICATE_TXID") {
-        return error(res, 409, "This TXID has already been submitted.");
+      if (uploadedProof && uploadedProof.public_id) {
+        try {
+          await deleteCloudinaryAsset(uploadedProof.public_id);
+        } catch (cleanupError) {
+          console.error("CRYPTO PROOF CLEANUP:", cleanupError);
+        }
       }
 
-      console.error("CRYPTO DEPOSIT SUBMIT:", err);
-      return error(res, 500, "Unable to submit crypto deposit.");
+      console.error("CRYPTO DEPOSIT SCREENSHOT SUBMIT:", err);
+      return error(res, 500, "Unable to submit crypto deposit screenshot.");
     }
   }
 );
 
+
+// ==========================================
+// ADMIN CRYPTO DEPOSIT MANAGEMENT
+// ==========================================
+
+// GET /api/admin/crypto/deposits
+router.get(
+  "/admin/crypto/deposits",
+  requireAuth,
+  requireAdmin,
+  async (req, res) => {
+    try {
+      const snapshot = await db.collection("cryptoDepositRequests")
+        .orderBy("createdAt", "desc")
+        .limit(100)
+        .get();
+
+      const requests = snapshot.docs.map(doc => {
+        const item = doc.data();
+
+        return {
+          id: doc.id,
+          uid: item.uid || "",
+          coin: item.coin || "",
+          network: item.network || "",
+          amount: item.amount || 0,
+          walletCurrency: item.walletCurrency || "",
+          status: item.status || "pending",
+          verificationStatus: item.verificationStatus || "unverified",
+          hasProof: Boolean(item.proof && item.proof.publicId),
+          txid: item.txid || "",
+          creditAmount: item.creditAmount ?? null,
+          rejectionReason: item.rejectionReason || "",
+          createdAt: item.createdAt && item.createdAt.toDate
+            ? item.createdAt.toDate().toISOString()
+            : null,
+          reviewedAt: item.reviewedAt && item.reviewedAt.toDate
+            ? item.reviewedAt.toDate().toISOString()
+            : null
+        };
+      });
+
+      return res.json({ success: true, requests });
+
+    } catch (err) {
+      console.error("ADMIN CRYPTO DEPOSIT LIST:", err);
+      return error(res, 500, "Unable to load crypto deposit requests.");
+    }
+  }
+);
+
+// GET /api/admin/crypto/deposits/:id/proof
+// Return a short-lived URL for authenticated Cloudinary evidence.
+router.get(
+  "/admin/crypto/deposits/:id/proof",
+  requireAuth,
+  requireAdmin,
+  async (req, res) => {
+    try {
+      const snap = await db.collection("cryptoDepositRequests")
+        .doc(req.params.id)
+        .get();
+
+      if (!snap.exists) {
+        return error(res, 404, "Crypto deposit request not found.");
+      }
+
+      const proof = snap.data().proof;
+
+      if (!proof || !proof.publicId || !proof.format) {
+        return error(res, 404, "Payment screenshot not found.");
+      }
+
+      const url = cloudinary.utils.private_download_url(
+        proof.publicId,
+        proof.format,
+        {
+          resource_type: "image",
+          type: "authenticated",
+          expires_at: Math.floor(Date.now() / 1000) + 300
+        }
+      );
+
+      return res.json({
+        success: true,
+        url,
+        expiresIn: 300
+      });
+
+    } catch (err) {
+      console.error("ADMIN CRYPTO PROOF:", err);
+      return error(res, 500, "Unable to open payment screenshot.");
+    }
+  }
+);
+
+// POST /api/admin/crypto/deposits/:id/approve
+// Requires an administrator to verify the transaction on-chain first.
+router.post(
+  "/admin/crypto/deposits/:id/approve",
+  requireAuth,
+  requireAdmin,
+  async (req, res) => {
+    try {
+      const body = req.body || {};
+      const txid = String(body.txid || "").trim().toLowerCase();
+      const creditAmount = Number(body.creditAmount);
+
+      if (body.verifiedOnChain !== true) {
+        return error(res, 400, "On-chain verification confirmation is required.");
+      }
+
+      if (!/^[a-f0-9]{64}$/.test(txid)) {
+        return error(res, 400, "TXID must contain exactly 64 hexadecimal characters.");
+      }
+
+      const requestRef = db.collection("cryptoDepositRequests")
+        .doc(req.params.id);
+
+      const result = await db.runTransaction(async transaction => {
+        const requestSnap = await transaction.get(requestRef);
+
+        if (!requestSnap.exists) {
+          throw new Error("CRYPTO_DEPOSIT_NOT_FOUND");
+        }
+
+        const deposit = requestSnap.data();
+
+        if (deposit.status === "approved") {
+          return {
+            alreadyProcessed: true,
+            creditAmount: deposit.creditAmount,
+            currency: deposit.walletCurrency,
+            balanceAfter: deposit.balanceAfter
+          };
+        }
+
+        if (deposit.status !== "pending") {
+          throw new Error("CRYPTO_DEPOSIT_NOT_PENDING");
+        }
+
+        if (!deposit.proof || !deposit.proof.publicId) {
+          throw new Error("CRYPTO_PROOF_MISSING");
+        }
+
+        const userRef = db.collection("users").doc(deposit.uid);
+        const ledgerRef = db.collection("walletLedger")
+          .doc(`crypto_deposit_${requestRef.id}`);
+
+        const normalizedCurrency = String(
+          deposit.walletCurrency || ""
+        ).toUpperCase();
+
+        const amountMinor = toMinor(creditAmount, normalizedCurrency);
+
+        if (amountMinor === null) {
+          throw new Error("INVALID_CRYPTO_CREDIT_AMOUNT");
+        }
+
+        const txidHash = crypto.createHash("sha256")
+          .update(txid)
+          .digest("hex");
+
+        const txidRef = db.collection("cryptoDepositTxids")
+          .doc(txidHash);
+
+        const userSnap = await transaction.get(userRef);
+        const ledgerSnap = await transaction.get(ledgerRef);
+        const txidSnap = await transaction.get(txidRef);
+
+        if (!userSnap.exists) {
+          throw new Error("USER_NOT_FOUND");
+        }
+
+        if (ledgerSnap.exists) {
+          throw new Error("LEDGER_ALREADY_EXISTS");
+        }
+
+        if (txidSnap.exists) {
+          throw new Error("DUPLICATE_CRYPTO_TXID");
+        }
+
+        const user = userSnap.data();
+
+        if (user.status !== "approved") {
+          throw new Error("USER_NOT_APPROVED");
+        }
+
+        const country = normalizeCountry(user.country);
+        const currency = currencyFor(country);
+
+        if (!currency ||
+            currency !== normalizedCurrency ||
+            currency !== deposit.walletCurrency) {
+          throw new Error("CRYPTO_CURRENCY_MISMATCH");
+        }
+
+        const oldBalance = Number(user.balance || 0);
+        const oldMinor = currency === "THB"
+          ? Math.round(oldBalance * 100)
+          : oldBalance;
+
+        if (!Number.isSafeInteger(oldMinor) || oldMinor < 0) {
+          throw new Error("INVALID_BALANCE");
+        }
+
+        const newMinor = oldMinor + amountMinor;
+
+        if (!Number.isSafeInteger(newMinor)) {
+          throw new Error("BALANCE_LIMIT");
+        }
+
+        const before = fromMinor(oldMinor, currency);
+        const after = fromMinor(newMinor, currency);
+
+        transaction.update(userRef, {
+          balance: after,
+          updatedAt: FieldValue.serverTimestamp()
+        });
+
+        transaction.update(requestRef, {
+          status: "approved",
+          verificationStatus: "verified",
+          txid,
+          txidHash,
+          creditAmount: fromMinor(amountMinor, currency),
+          reviewedBy: req.user.uid,
+          reviewedAt: FieldValue.serverTimestamp(),
+          updatedAt: FieldValue.serverTimestamp(),
+          balanceAfter: after
+        });
+
+        transaction.create(txidRef, {
+          requestId: requestRef.id,
+          uid: deposit.uid,
+          coin: deposit.coin,
+          network: deposit.network,
+          createdAt: FieldValue.serverTimestamp()
+        });
+
+        transaction.create(ledgerRef, {
+          ledgerId: `crypto_deposit_${requestRef.id}`,
+          uid: deposit.uid,
+          direction: "credit",
+          type: "crypto_deposit",
+          amount: fromMinor(amountMinor, currency),
+          currency,
+          balanceBefore: before,
+          balanceAfter: after,
+          referenceId: requestRef.id,
+          status: "completed",
+          cryptoCoin: deposit.coin,
+          cryptoNetwork: deposit.network,
+          cryptoAmount: deposit.amount,
+          txid,
+          createdAt: FieldValue.serverTimestamp()
+        });
+
+        return {
+          alreadyProcessed: false,
+          creditAmount: fromMinor(amountMinor, currency),
+          currency,
+          balanceAfter: after
+        };
+      });
+
+      return res.json({
+        success: true,
+        message: result.alreadyProcessed
+          ? "Crypto deposit was already approved."
+          : "Crypto deposit approved and wallet credited.",
+        result
+      });
+
+    } catch (err) {
+      console.error("APPROVE CRYPTO DEPOSIT:", err);
+
+      const messages = {
+        CRYPTO_DEPOSIT_NOT_FOUND: [404, "Crypto deposit not found."],
+        CRYPTO_DEPOSIT_NOT_PENDING: [409, "Crypto deposit is not pending."],
+        CRYPTO_PROOF_MISSING: [400, "Payment screenshot is missing."],
+        INVALID_CRYPTO_CREDIT_AMOUNT: [400, "Invalid credit amount for wallet currency."],
+        USER_NOT_FOUND: [404, "Wallet user not found."],
+        USER_NOT_APPROVED: [403, "Wallet user is not approved."],
+        CRYPTO_CURRENCY_MISMATCH: [400, "Deposit currency does not match the wallet."],
+        INVALID_BALANCE: [400, "Wallet balance is invalid."],
+        BALANCE_LIMIT: [400, "Wallet balance limit exceeded."],
+        LEDGER_ALREADY_EXISTS: [409, "Crypto deposit ledger already exists."],
+        DUPLICATE_CRYPTO_TXID: [409, "This blockchain TXID has already been used."]
+      };
+
+      const result = messages[err.message];
+
+      return result
+        ? error(res, result[0], result[1])
+        : error(res, 500, "Unable to approve crypto deposit.");
+    }
+  }
+);
+
+// POST /api/admin/crypto/deposits/:id/reject
+router.post(
+  "/admin/crypto/deposits/:id/reject",
+  requireAuth,
+  requireAdmin,
+  async (req, res) => {
+    try {
+      const requestRef = db.collection("cryptoDepositRequests")
+        .doc(req.params.id);
+
+      await db.runTransaction(async transaction => {
+        const snap = await transaction.get(requestRef);
+
+        if (!snap.exists) {
+          throw new Error("CRYPTO_DEPOSIT_NOT_FOUND");
+        }
+
+        const deposit = snap.data();
+
+        if (deposit.status !== "pending") {
+          throw new Error("CRYPTO_DEPOSIT_NOT_PENDING");
+        }
+
+        transaction.update(requestRef, {
+          status: "rejected",
+          reviewedBy: req.user.uid,
+          reviewedAt: FieldValue.serverTimestamp(),
+          updatedAt: FieldValue.serverTimestamp(),
+          rejectionReason: String(
+            req.body?.reason || "Rejected by administrator"
+          ).slice(0, 300)
+        });
+      });
+
+      return res.json({
+        success: true,
+        message: "Crypto deposit rejected. Wallet balance was not changed."
+      });
+
+    } catch (err) {
+      console.error("REJECT CRYPTO DEPOSIT:", err);
+
+      const messages = {
+        CRYPTO_DEPOSIT_NOT_FOUND: [404, "Crypto deposit not found."],
+        CRYPTO_DEPOSIT_NOT_PENDING: [409, "Crypto deposit is not pending."]
+      };
+
+      const result = messages[err.message];
+
+      return result
+        ? error(res, result[0], result[1])
+        : error(res, 500, "Unable to reject crypto deposit.");
+    }
+  }
+
+);
 // END MYZEN MONEY CRYPTO DEPOSIT API
 
 

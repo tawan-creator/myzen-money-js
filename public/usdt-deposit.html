@@ -136,13 +136,14 @@ input:focus,select:focus {border-color:var(--gold)}
       <p id="qrNotice" class="muted"></p>
     </div>
 
-    <div class="label">TRANSACTION ID (TXID)</div>
-    <input type="text" id="txid" placeholder="Enter 64-character TXID"
-      autocomplete="off" spellcheck="false">
+    <div class="label">PAYMENT SCREENSHOT</div>
+    <input type="file" id="proof"
+      accept="image/jpeg,image/png,image/webp">
 
     <p class="muted">
-      Enter the transaction ID after sending your crypto.
-      Only submit a transaction that you have actually made.
+      Upload your crypto payment screenshot.
+      JPG, PNG or WEBP only. Maximum file size: 5 MB.
+      Screenshot is supporting evidence only. Admin will verify the transaction.
     </p>
 
     <button type="button" id="submitDeposit" class="submit" disabled>
@@ -273,7 +274,7 @@ function selectCoin(coin) {
     coin === "BTC" ? "Bitcoin (BTC)" : "USDT (Tether)";
   $("amountCoin").textContent = coin;
   $("amount").value = "";
-  $("txid").value = "";
+  $("proof").value = "";
   clearMessage();
   updateNetworks();
 }
@@ -366,7 +367,7 @@ $("submitDeposit").addEventListener("click", async () => {
 
   const method = selectedMethod();
   const amount = Number($("amount").value);
-  const txid = $("txid").value.trim();
+  const proofFile = $("proof").files[0];
 
   if (!method) {
     showMessage("Please select an available crypto network.");
@@ -378,8 +379,20 @@ $("submitDeposit").addEventListener("click", async () => {
     return;
   }
 
-  if (!/^[a-fA-F0-9]{64}$/.test(txid)) {
-    showMessage("TXID must contain exactly 64 hexadecimal characters.");
+  if (!proofFile) {
+    showMessage("Please upload your payment screenshot.");
+    return;
+  }
+
+  const allowedTypes = ["image/jpeg", "image/png", "image/webp"];
+
+  if (!allowedTypes.includes(proofFile.type)) {
+    showMessage("Only JPG, PNG and WEBP images are allowed.");
+    return;
+  }
+
+  if (proofFile.size > 5 * 1024 * 1024) {
+    showMessage("Screenshot must not exceed 5 MB.");
     return;
   }
 
@@ -390,21 +403,21 @@ $("submitDeposit").addEventListener("click", async () => {
   try {
     const token = await currentUser.getIdToken();
 
+    const form = new FormData();
+    form.append("coin", selectedCoin);
+    form.append("network", method.network);
+    form.append("walletCurrency", selectedCurrency);
+    form.append("amount", String(amount));
+    form.append("proof", proofFile);
+
     const response = await fetch(
       `${API_BASE_URL}/api/crypto/deposits`,
       {
         method: "POST",
         headers: {
-          "Content-Type": "application/json",
           Authorization: `Bearer ${token}`
         },
-        body: JSON.stringify({
-          coin: selectedCoin,
-          network: method.network,
-          walletCurrency: selectedCurrency,
-          amount,
-          txid
-        })
+        body: form
       }
     );
 
@@ -415,10 +428,10 @@ $("submitDeposit").addEventListener("click", async () => {
     }
 
     $("amount").value = "";
-    $("txid").value = "";
+    $("proof").value = "";
 
     showMessage(
-      `Submitted successfully. Request ID: ${data.requestId}. Status: PENDING. Wallet credited: NO. Please wait for verification.`,
+      `Screenshot submitted successfully. Request ID: ${data.requestId}. Status: PENDING. Wallet credited: NO. Please wait for blockchain verification.`,
       "success"
     );
 

@@ -1028,6 +1028,15 @@ footer span { color:var(--gold); }
         <span class="nav-icon">⇄</span>
         Exchange Rates
       </a>
+
+      <a class="nav-link" href="#crypto-deposit-settings">
+        <span class="nav-icon">CR</span>
+        Crypto Deposit Settings
+      </a>
+      <a class="nav-link" href="#crypto-deposit-requests">
+        <span class="nav-icon">CR</span>
+        Crypto Deposit Requests
+      </a>
     </nav>
 
     <div class="sidebar-bottom">
@@ -1618,6 +1627,35 @@ footer span { color:var(--gold); }
           <p style="font-size:12px;line-height:1.6;color:#aaa18e;margin:16px 0 0;">
             Verify incoming transactions independently before approving deposits.
             Saving an address or uploading a QR image does not verify blockchain payments.
+          </p>
+        </div>
+      </section>
+      <!-- MYZEN MONEY CRYPTO DEPOSIT REQUESTS -->
+      <section id="crypto-deposit-requests" class="admin-section" style="margin-top:28px;">
+        <div style="background:#111;border:1px solid #b89545;border-radius:14px;padding:22px;color:#f5f0df;">
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;">
+            <div>
+              <h2 style="color:#d8b45a;margin:0 0 6px;">Crypto Deposit Requests</h2>
+              <p style="color:#bdb6a5;margin:0;">
+                Review payment screenshots and verify transactions independently before crediting wallets.
+              </p>
+            </div>
+            <button type="button" id="refreshCryptoDeposits"
+              style="background:#29251b;color:#e5c36b;border:1px solid #b89545;border-radius:8px;padding:10px 16px;cursor:pointer;">
+              Refresh Crypto Deposits
+            </button>
+          </div>
+
+          <div id="cryptoDepositMessage" role="status"
+            style="margin-top:14px;color:#d8b45a;"></div>
+
+          <div id="cryptoDepositList" style="display:grid;gap:16px;margin-top:18px;">
+            <p style="color:#bdb6a5;">Loading crypto deposit requests...</p>
+          </div>
+
+          <p style="font-size:12px;line-height:1.6;color:#aaa18e;margin:16px 0 0;">
+            A screenshot is supporting evidence only. Confirm the transaction on the correct blockchain network.
+            Never approve a payment based on a screenshot alone.
           </p>
         </div>
       </section>

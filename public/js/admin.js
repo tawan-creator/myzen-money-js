@@ -23,6 +23,9 @@ const els = {
   refreshInternationalTransfers: $("refreshInternationalTransfers"),
   internationalTransfers: $("internationalTransferList"),
   internationalTransferMessage: $("internationalTransferMessage"),
+  refreshCryptoDeposits: $("refreshCryptoDeposits"),
+  cryptoDeposits: $("cryptoDepositList"),
+  cryptoDepositMessage: $("cryptoDepositMessage"),
 
   refreshWithdrawals: $("refreshWithdrawals"),
   withdrawals: $("withdrawalList"),
@@ -116,6 +119,9 @@ function setRateMessage(message, type = "") {
 
 function setTransferMessage(message, type = "") {
   setMessage(els.internationalTransferMessage, message, type);
+}
+function setCryptoDepositMessage(message, type = "") {
+  setMessage(els.cryptoDepositMessage, message, type);
 }
 
 function setUserMessage(message, type = "") {
@@ -1372,6 +1378,237 @@ async function saveExchangeRate(field, input, button, label) {
    EVENT LISTENERS
 ===================================== */
 
+
+// =====================================
+// MYZEN MONEY CRYPTO DEPOSIT REQUESTS
+// =====================================
+
+let cryptoDepositRecords = [];
+
+async function loadCryptoDeposits() {
+  if (!els.cryptoDeposits) return;
+
+  els.cryptoDeposits.textContent = "Loading crypto deposit requests...";
+
+  try {
+    const data = await apiRequest("/api/admin/crypto/deposits");
+    cryptoDepositRecords = Array.isArray(data.requests) ? data.requests : [];
+
+    if (!cryptoDepositRecords.length) {
+      els.cryptoDeposits.innerHTML =
+        '<div class="empty">No crypto deposit requests found.</div>';
+      return;
+    }
+
+    els.cryptoDeposits.innerHTML = cryptoDepositRecords.map(item => {
+      const id = escapeHTML(item.id || "");
+      const status = String(item.status || "pending").toLowerCase();
+      const pending = status === "pending";
+
+      const proofButton = item.hasProof
+        ? `<button type="button" class="crypto-proof-btn" data-id="${id}">View Screenshot</button>`
+        : '<span style="color:#d88;">No screenshot available</span>';
+
+      const actions = pending
+        ? `
+          <button type="button" class="crypto-approve-btn" data-id="${id}"
+            style="background:#c49b42;color:#111;border:0;padding:9px 14px;border-radius:7px;font-weight:700;cursor:pointer;">
+            Verify & Approve
+          </button>
+          <button type="button" class="crypto-reject-btn" data-id="${id}"
+            style="background:#492020;color:#fff;border:1px solid #a55;padding:9px 14px;border-radius:7px;cursor:pointer;">
+            Reject
+          </button>
+        `
+        : "";
+
+      return `
+        <article style="background:#191919;border:1px solid #65512b;border-radius:12px;padding:16px;">
+          <div style="display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;">
+            <strong style="color:#e5c36b;">${id}</strong>
+            <strong>${escapeHTML(status.toUpperCase())}</strong>
+          </div>
+
+          <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:10px;margin-top:14px;color:#ddd;">
+            <div><small>User UID</small><br>${escapeHTML(item.uid || "-")}</div>
+            <div><small>Coin / Network</small><br>${escapeHTML(item.coin || "-")} / ${escapeHTML(item.network || "-")}</div>
+            <div><small>Crypto Amount</small><br>${escapeHTML(item.amount ?? "-")} ${escapeHTML(item.coin || "")}</div>
+            <div><small>Wallet Currency</small><br>${escapeHTML(item.walletCurrency || "-")}</div>
+            <div><small>Verification</small><br>${escapeHTML(item.verificationStatus || "unverified")}</div>
+            <div><small>Submitted</small><br>${escapeHTML(formatDate(item.createdAt))}</div>
+            <div><small>Credited Amount</small><br>${escapeHTML(item.creditAmount ?? "-")}</div>
+            <div><small>TXID</small><br><span style="overflow-wrap:anywhere;">${escapeHTML(item.txid || "-")}</span></div>
+          </div>
+
+          ${item.rejectionReason ? `<p style="color:#e99;">Reason: ${escapeHTML(item.rejectionReason)}</p>` : ""}
+
+          <div style="display:flex;gap:9px;flex-wrap:wrap;margin-top:15px;">
+            ${proofButton}
+            ${actions}
+          </div>
+
+          <div id="crypto-proof-${id}" style="margin-top:12px;"></div>
+        </article>
+      `;
+    }).join("");
+
+  } catch (error) {
+    els.cryptoDeposits.innerHTML =
+      `<div class="message error">${escapeHTML(error.message)}</div>`;
+    setCryptoDepositMessage(error.message, "error");
+  }
+}
+
+async function viewCryptoProof(id, button) {
+  const container = document.getElementById(`crypto-proof-${id}`);
+  if (!container) return;
+
+  const oldText = button.textContent;
+  button.disabled = true;
+  button.textContent = "Loading screenshot...";
+
+  try {
+    const data = await apiRequest(
+      `/api/admin/crypto/deposits/${encodeURIComponent(id)}/proof`
+    );
+
+    if (!data.url) throw new Error("Screenshot URL is unavailable.");
+
+    const url = escapeHTML(data.url);
+
+    container.innerHTML = `
+      <div style="border:1px solid #65512b;border-radius:10px;padding:12px;">
+        <img src="${url}" alt="Crypto payment screenshot"
+          style="display:block;max-width:100%;max-height:520px;object-fit:contain;margin:auto;border-radius:6px;">
+        <p style="margin:10px 0 0;">
+          <a href="${url}" target="_blank" rel="noopener noreferrer"
+            style="color:#e5c36b;">Open screenshot in new tab</a>
+        </p>
+      </div>
+    `;
+
+    setCryptoDepositMessage("Payment screenshot loaded.", "ok");
+
+  } catch (error) {
+    setCryptoDepositMessage(error.message, "error");
+    container.textContent = error.message;
+  } finally {
+    button.disabled = false;
+    button.textContent = oldText;
+  }
+}
+
+async function approveCryptoDeposit(id, button) {
+  const record = cryptoDepositRecords.find(item => item.id === id);
+
+  if (!record) {
+    setCryptoDepositMessage("Deposit request not found. Refresh the list.", "error");
+    return;
+  }
+
+  const txid = prompt("Enter verified blockchain TXID (64 hexadecimal characters):");
+  if (txid === null) return;
+
+  const cleanTxid = txid.trim();
+
+  if (!/^[a-fA-F0-9]{64}$/.test(cleanTxid)) {
+    setCryptoDepositMessage("Invalid TXID. Enter exactly 64 hexadecimal characters.", "error");
+    return;
+  }
+
+  const currency = String(record.walletCurrency || "").toUpperCase();
+  const rawAmount = prompt(`Enter wallet credit amount in ${currency}:`);
+  if (rawAmount === null) return;
+
+  const amountText = rawAmount.trim();
+  const validAmount = currency === "MMK"
+    ? /^\d+$/.test(amountText)
+    : currency === "THB"
+      ? /^\d+(?:\.\d{1,2})?$/.test(amountText)
+      : false;
+
+  const creditAmount = Number(amountText);
+
+  if (!validAmount || !Number.isFinite(creditAmount) || creditAmount <= 0) {
+    setCryptoDepositMessage(
+      currency === "MMK"
+        ? "MMK credit must be a positive whole number."
+        : "THB credit must be positive with no more than 2 decimal places.",
+      "error"
+    );
+    return;
+  }
+
+  const verified = confirm(
+    "Have you independently verified this transaction on the correct blockchain network, recipient address and amount, and checked that this TXID has not been used before?"
+  );
+
+  if (!verified) {
+    setCryptoDepositMessage("Approval cancelled. Verify the transaction first.", "error");
+    return;
+  }
+
+  button.disabled = true;
+
+  try {
+    await apiRequest(
+      `/api/admin/crypto/deposits/${encodeURIComponent(id)}/approve`,
+      {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          txid: cleanTxid,
+          creditAmount,
+          verifiedOnChain: true
+        })
+      }
+    );
+
+    setCryptoDepositMessage("Crypto deposit approved and wallet credited.", "ok");
+    await loadCryptoDeposits();
+
+  } catch (error) {
+    setCryptoDepositMessage(error.message, "error");
+  } finally {
+    button.disabled = false;
+  }
+}
+
+async function rejectCryptoDeposit(id, button) {
+  const reason = prompt("Enter the reason for rejecting this crypto deposit:");
+  if (reason === null) return;
+
+  if (!reason.trim()) {
+    setCryptoDepositMessage("A rejection reason is required.", "error");
+    return;
+  }
+
+  if (!confirm("Reject this crypto deposit? No wallet credit will be added.")) {
+    return;
+  }
+
+  button.disabled = true;
+
+  try {
+    await apiRequest(
+      `/api/admin/crypto/deposits/${encodeURIComponent(id)}/reject`,
+      {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ reason: reason.trim() })
+      }
+    );
+
+    setCryptoDepositMessage("Crypto deposit request rejected.", "ok");
+    await loadCryptoDeposits();
+
+  } catch (error) {
+    setCryptoDepositMessage(error.message, "error");
+  } finally {
+    button.disabled = false;
+  }
+}
+
 if (els.deposits) {
   els.deposits.addEventListener("click", async event => {
     const button = event.target.closest("button");
@@ -1390,6 +1627,23 @@ if (els.deposits) {
   });
 }
 
+if (els.cryptoDeposits) {
+  els.cryptoDeposits.addEventListener("click", async event => {
+    const button = event.target.closest("button");
+    if (!button) return;
+
+    const id = button.dataset.id;
+    if (!id) return;
+
+    if (button.classList.contains("crypto-proof-btn")) {
+      await viewCryptoProof(id, button);
+    } else if (button.classList.contains("crypto-approve-btn")) {
+      await approveCryptoDeposit(id, button);
+    } else if (button.classList.contains("crypto-reject-btn")) {
+      await rejectCryptoDeposit(id, button);
+    }
+  });
+}
 if (els.userList) {
   els.userList.addEventListener("click", async event => {
     const button = event.target.closest(".user-approve-btn");
@@ -1704,6 +1958,20 @@ if (els.refreshInternationalTransfers) {
   });
 }
 
+if (els.refreshCryptoDeposits) {
+  els.refreshCryptoDeposits.addEventListener("click", async () => {
+    els.refreshCryptoDeposits.disabled = true;
+
+    try {
+      await loadCryptoDeposits();
+    } catch (error) {
+      setCryptoDepositMessage(error.message, "error");
+    } finally {
+      els.refreshCryptoDeposits.disabled = false;
+      els.refreshCryptoDeposits.textContent = "Refresh Crypto Deposits";
+    }
+  });
+}
 if (els.refreshWithdrawals) {
   els.refreshWithdrawals.addEventListener("click", async () => {
     els.refreshWithdrawals.disabled = true;
@@ -2189,6 +2457,7 @@ onAuthStateChanged(auth, async user => {
       loadCryptoSettings(),
       loadExchangeRates(),
       loadInternationalTransfers(),
+      loadCryptoDeposits(),
       loadUsers()
     ]);
 
