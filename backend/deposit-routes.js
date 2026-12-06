@@ -641,6 +641,179 @@ router.post(
 // ==========================================
 
 
+// ==========================================
+// MYZEN MONEY HISTORICAL MARKET ANALYTICS
+// ==========================================
+
+// POST /api/market-analytics/collect
+// Called by an external scheduled collector.
+router.post("/market-analytics/collect", async (req, res) => {
+  try {
+    const configuredSecret = String(
+      process.env.MARKET_ANALYTICS_SECRET || ""
+    );
+    const suppliedSecret = String(
+      req.headers["x-market-collector-secret"] || ""
+    );
+
+    if (!configuredSecret) {
+      return res.status(503).json({
+        success: false,
+        message: "Market collector is not configured."
+      });
+    }
+
+    const expected = Buffer.from(configuredSecret);
+    const supplied = Buffer.from(suppliedSecret);
+
+    if (
+      expected.length !== supplied.length ||
+      !crypto.timingSafeEqual(expected, supplied)
+    ) {
+      return res.status(401).json({
+        success: false,
+        message: "Invalid collector authorization."
+      });
+    }
+
+    const live = await fetchBitcoinFiatRates();
+    const nowMs = Date.now();
+    const minuteBucket = Math.floor(nowMs / 60000);
+
+    const historyRef = db.collection("marketAnalytics");
+    const pointRef = historyRef.doc(String(minuteBucket));
+
+    await pointRef.set({
+      capturedAtMs: nowMs,
+      btcTHB: live.rates.THB,
+      btcMMK: live.rates.MMK,
+      usdtTHB: live.usdtRates.THB,
+      usdtMMK: live.usdtRates.MMK,
+      btcFetchedAt: live.fetchedAt,
+      usdtFetchedAt: live.usdtFetchedAt,
+      provider: live.provider
+    });
+
+    let prunedCount = 0;
+
+    // Prune old records once per hour.
+    if (minuteBucket % 60 === 0) {
+      const cutoffMs = nowMs - (30 * 24 * 60 * 60 * 1000);
+
+      const oldSnapshot = await historyRef
+        .where("capturedAtMs", "<", cutoffMs)
+        .limit(400)
+        .get();
+
+      if (!oldSnapshot.empty) {
+        const batch = db.batch();
+
+        oldSnapshot.docs.forEach(doc => batch.delete(doc.ref));
+
+        await batch.commit();
+        prunedCount = oldSnapshot.size;
+      }
+    }
+
+    return res.json({
+      success: true,
+      captured: true,
+      minuteBucket,
+      capturedAt: new Date(nowMs).toISOString(),
+      prunedCount
+    });
+  } catch (err) {
+    console.error("MARKET ANALYTICS COLLECT:", err);
+
+    return res.status(503).json({
+      success: false,
+      message: "Unable to collect market analytics."
+    });
+  }
+});
+
+// GET /api/market-analytics/history?range=24h|7d|30d
+router.get(
+  "/market-analytics/history",
+  requireAuth,
+  async (req, res) => {
+    try {
+      if (!req.user || !req.user.uid) {
+        return res.status(401).json({
+          success: false,
+          message: "Authentication required."
+        });
+      }
+
+      const userSnap = await db
+        .collection("users")
+        .doc(req.user.uid)
+        .get();
+
+      if (
+        !userSnap.exists ||
+        userSnap.data().status !== "approved"
+      ) {
+        return res.status(403).json({
+          success: false,
+          message: "Approved wallet required."
+        });
+      }
+
+      const range = String(req.query.range || "24h").toLowerCase();
+
+      const rangeHours = {
+        "24h": 24,
+        "7d": 24 * 7,
+        "30d": 24 * 30
+      };
+
+      if (!rangeHours[range]) {
+        return res.status(400).json({
+          success: false,
+          message: "Invalid analytics range."
+        });
+      }
+
+      const nowMs = Date.now();
+      const cutoffMs =
+        nowMs - (rangeHours[range] * 60 * 60 * 1000);
+
+      const snapshot = await db
+        .collection("marketAnalytics")
+        .where("capturedAtMs", ">=", cutoffMs)
+        .orderBy("capturedAtMs", "asc")
+        .limit(43200)
+        .get();
+
+      const points = snapshot.docs.map(doc => {
+        const data = doc.data();
+
+        return {
+          capturedAtMs: Number(data.capturedAtMs),
+          btcTHB: Number(data.btcTHB),
+          btcMMK: Number(data.btcMMK),
+          usdtTHB: Number(data.usdtTHB),
+          usdtMMK: Number(data.usdtMMK)
+        };
+      });
+
+      return res.json({
+        success: true,
+        range,
+        count: points.length,
+        points
+      });
+    } catch (err) {
+      console.error("GET MARKET ANALYTICS HISTORY:", err);
+
+      return res.status(500).json({
+        success: false,
+        message: "Unable to load market analytics history."
+      });
+    }
+  }
+);
 // GET /api/crypto/pricing (Approved customers)
 router.get(
   "/crypto/pricing",
