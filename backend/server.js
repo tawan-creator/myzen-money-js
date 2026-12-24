@@ -40,6 +40,8 @@ const PORT = Number(process.env.PORT) || 3000;
 
 const ADMIN_EMAIL = "tharwaiphyol@gmail.com";
 
+const { createUserNotification } = require('./notification-helper');
+
 const ONLINE_THRESHOLD_MS = 90 * 1000;
 
 app.disable("x-powered-by");
@@ -1060,6 +1062,11 @@ app.post(
         result.currency
       );
 
+      if (!result.alreadyProcessed) {
+        await createUserNotification({ db, FieldValue, uid: req.user.uid, title: "Wallet Transfer Sent", body: "You sent " + result.amount + " " + result.currency + " successfully.", type: "wallet_transfer_sent", referenceId: result.transferId });
+        await createUserNotification({ db, FieldValue, uid: recipientUid, title: "Wallet Transfer Received", body: "You received " + result.amount + " " + result.currency + ".", type: "wallet_transfer_received", referenceId: result.transferId });
+      }
+
       return res.json({
         success: true,
 
@@ -1170,6 +1177,9 @@ app.use(
 // WITHDRAWAL ROUTES
 const createWithdrawRoutes = require('./withdraw-routes');
 app.use('/api', createWithdrawRoutes({ db, FieldValue, authMiddleware: requireAuth }));
+
+const createNotificationRoutes = require('./notification-routes');
+app.use('/api', createNotificationRoutes({ db, FieldValue, authMiddleware: requireAuth, requireAdmin }));
 
 // USER TRANSACTION HISTORY
 // GET /api/history/my

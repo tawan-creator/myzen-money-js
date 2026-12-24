@@ -1,6 +1,7 @@
 "use strict";
 
 const express = require("express");
+const { createUserNotification } = require("./notification-helper");
 const router = express.Router();
 
 const ADMIN_EMAIL = "tharwaiphyol@gmail.com";
@@ -134,6 +135,16 @@ function createWithdrawRouter({ db, FieldValue, authMiddleware }) {
         return { id: requestRef.id, amount: major(amountMinor, currency), currency };
       });
 
+      await createUserNotification({
+        db,
+        FieldValue,
+        uid,
+        title: "Withdrawal Submitted",
+        body: `Your ${result.currency} ${result.amount} withdrawal request is waiting for review.`,
+        type: "withdrawal_submitted",
+        referenceId: result.id
+      });
+
       return res.status(201).json({ success: true, message: "Withdrawal request submitted.", withdrawal: result });
     } catch (err) {
       console.error("CREATE WITHDRAWAL:", err);
@@ -207,13 +218,13 @@ function createWithdrawRouter({ db, FieldValue, authMiddleware }) {
       const requestRef = db.collection("withdrawalRequests").doc(id);
       const ledgerRef = db.collection("walletLedger").doc(`withdraw_${id}_DEBIT`);
 
-      await db.runTransaction(async tx => {
+      const approvalResult = await db.runTransaction(async tx => {
         const requestSnap = await tx.get(requestRef);
         const ledgerSnap = await tx.get(ledgerRef);
         if (!requestSnap.exists) throw new Error("NOT_FOUND");
 
         const request = requestSnap.data();
-        if (request.status === "approved") return;
+        if (request.status === "approved") return { alreadyProcessed: true };
         if (request.status !== "pending") throw new Error("NOT_PENDING");
         if (!ledgerSnap.exists) throw new Error("LEDGER_MISSING");
 
@@ -229,7 +240,26 @@ function createWithdrawRouter({ db, FieldValue, authMiddleware }) {
           reviewedAt: FieldValue.serverTimestamp(),
           updatedAt: FieldValue.serverTimestamp()
         });
+
+        return {
+          alreadyProcessed: false,
+          userId: request.userId,
+          amount: request.amount,
+          currency: request.currency
+        };
       });
+
+      if (!approvalResult.alreadyProcessed) {
+        await createUserNotification({
+          db,
+          FieldValue,
+          uid: approvalResult.userId,
+          title: "Withdrawal Approved",
+          body: `Your ${approvalResult.currency} ${approvalResult.amount} withdrawal has been approved.`,
+          type: "withdrawal_approved",
+          referenceId: id
+        });
+      }
 
       return res.json({
         success: true,
@@ -255,7 +285,7 @@ function createWithdrawRouter({ db, FieldValue, authMiddleware }) {
       const refundRef = db.collection("walletLedger").doc(`withdraw_${id}_REFUND`);
       const debitRef = db.collection("walletLedger").doc(`withdraw_${id}_DEBIT`);
 
-      await db.runTransaction(async tx => {
+      const rejectionResult = await db.runTransaction(async tx => {
         const requestSnap = await tx.get(requestRef);
         if (!requestSnap.exists) throw new Error("NOT_FOUND");
 
@@ -263,7 +293,9 @@ function createWithdrawRouter({ db, FieldValue, authMiddleware }) {
         const refundSnap = await tx.get(refundRef);
         const debitSnap = await tx.get(debitRef);
 
-        if (request.status === "rejected" && refundSnap.exists) return;
+        if (request.status === "rejected" && refundSnap.exists) {
+          return { alreadyProcessed: true };
+        }
         if (request.status !== "pending") throw new Error("NOT_PENDING");
         if (!debitSnap.exists) throw new Error("LEDGER_MISSING");
 
@@ -303,7 +335,27 @@ function createWithdrawRouter({ db, FieldValue, authMiddleware }) {
           description: "Rejected bank withdrawal refund",
           createdAt: FieldValue.serverTimestamp()
         });
+
+        return {
+          alreadyProcessed: false,
+          userId: request.userId,
+          amount: request.amount,
+          currency: request.currency,
+          rejectionReason: reason
+        };
       });
+
+      if (!rejectionResult.alreadyProcessed) {
+        await createUserNotification({
+          db,
+          FieldValue,
+          uid: rejectionResult.userId,
+          title: "Withdrawal Rejected",
+          body: `Your ${rejectionResult.currency} ${rejectionResult.amount} withdrawal was rejected and refunded. Reason: ${rejectionResult.rejectionReason}`,
+          type: "withdrawal_rejected",
+          referenceId: id
+        });
+      }
 
       return res.json({ success: true, message: "Withdrawal rejected and wallet refunded." });
     } catch (err) {

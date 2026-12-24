@@ -6,6 +6,7 @@ const multer = require("multer");
 const crypto = require("crypto");
 const { Readable } = require("stream");
 const cloudinary = require("cloudinary").v2;
+const { createUserNotification } = require("./notification-helper");
 
 const ADMIN_EMAIL = "tharwaiphyol@gmail.com";
 
@@ -1824,6 +1825,15 @@ router.post(
           });
         });
 
+        await createUserNotification({
+          db,
+          FieldValue,
+          uid: req.user.uid,
+          title: "Bank Deposit Submitted",
+          body: `Your ${currency} ${amount} deposit request is waiting for review.`,
+          type: "bank_deposit_submitted",
+          referenceId: requestRef.id
+        });
         return res.status(201).json({
           success: true,
           message: "Deposit request submitted for manual review.",
@@ -2205,9 +2215,22 @@ router.post(
             alreadyProcessed: false,
             amount: deposit.amount,
             currency,
-            balanceAfter: after
+            balanceAfter: after,
+            uid: deposit.uid
           };
         });
+
+        if (!result.alreadyProcessed) {
+          await createUserNotification({
+            db,
+            FieldValue,
+            uid: result.uid,
+            title: "Bank Deposit Approved",
+            body: `Your ${result.currency} ${result.amount} bank deposit has been approved and added to your wallet.`,
+            type: "bank_deposit_approved",
+            referenceId: requestRef.id
+          });
+        }
 
         return res.json({
           success: true,
@@ -2255,28 +2278,48 @@ router.post(
           .collection("depositRequests")
           .doc(req.params.id);
 
-        await db.runTransaction(async transaction => {
+        const rejectedDeposit = await db.runTransaction(async transaction => {
           const snap = await transaction.get(requestRef);
 
           if (!snap.exists) {
             throw new Error("DEPOSIT_NOT_FOUND");
           }
 
-          if (snap.data().status !== "pending") {
+          const deposit = snap.data();
+
+          if (deposit.status !== "pending") {
             throw new Error("DEPOSIT_NOT_PENDING");
           }
+
+          const rejectionReason = String(
+            req.body.reason || "Rejected by administrator"
+          ).slice(0, 300);
 
           transaction.update(requestRef, {
             status: "rejected",
             reviewedBy: req.user.uid,
             reviewedAt: FieldValue.serverTimestamp(),
             updatedAt: FieldValue.serverTimestamp(),
-            rejectionReason: String(
-              req.body.reason || "Rejected by administrator"
-            ).slice(0, 300)
+            rejectionReason
           });
+
+          return {
+            uid: deposit.uid,
+            currency: deposit.currency,
+            amount: deposit.amount,
+            rejectionReason
+          };
         });
 
+        await createUserNotification({
+          db,
+          FieldValue,
+          uid: rejectedDeposit.uid,
+          title: "Bank Deposit Rejected",
+          body: `Your ${rejectedDeposit.currency} ${rejectedDeposit.amount} bank deposit was rejected. Reason: ${rejectedDeposit.rejectionReason}`,
+          type: "bank_deposit_rejected",
+          referenceId: requestRef.id
+        });
         return res.json({
           success: true,
           message: "Deposit rejected. Wallet balance was not changed."
@@ -2853,6 +2896,18 @@ router.post(
           };
         });
 
+        if (!result.alreadySubmitted) {
+          await createUserNotification({
+            db,
+            FieldValue,
+            uid: req.user.uid,
+            title: "International Transfer Submitted",
+            body: `Your ${result.sendCurrency} ${result.sendAmount} international transfer is waiting for review.`,
+            type: "international_transfer_submitted",
+            referenceId: result.requestId
+          });
+        }
+
         return res.status(
           result.alreadySubmitted ? 200 : 201
         ).json({
@@ -3015,8 +3070,25 @@ router.post(
             });
           }
 
-          return { alreadyProcessed: false };
+          return {
+            alreadyProcessed: false,
+            senderUid: transfer.senderUid,
+            sendAmount: transfer.sendAmount,
+            sendCurrency: transfer.sendCurrency
+          };
         });
+
+        if (!result.alreadyProcessed) {
+          await createUserNotification({
+            db,
+            FieldValue,
+            uid: result.senderUid,
+            title: "International Transfer Approved",
+            body: `Your ${result.sendCurrency} ${result.sendAmount} international transfer has been approved. Complete the external bank payout manually.`,
+            type: "international_transfer_approved",
+            referenceId: id
+          });
+        }
 
         return res.json({
           success: true,
@@ -3218,11 +3290,25 @@ router.post(
 
           return {
             alreadyProcessed: false,
+            senderUid: transfer.senderUid,
             refundedAmount: transfer.sendAmount,
             currency,
+            rejectionReason: reason,
             balanceAfter
           };
         });
+
+        if (!result.alreadyProcessed) {
+          await createUserNotification({
+            db,
+            FieldValue,
+            uid: result.senderUid,
+            title: "International Transfer Rejected",
+            body: `Your ${result.currency} ${result.refundedAmount} international transfer was rejected and refunded. Reason: ${result.rejectionReason}`,
+            type: "international_transfer_rejected",
+            referenceId: id
+          });
+        }
 
         return res.json({
           success: true,
