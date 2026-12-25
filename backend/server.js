@@ -75,7 +75,7 @@ app.use(cors({
     );
   },
 
-  methods: ["GET", "POST", "PUT", "OPTIONS"],
+  methods: ["GET", "POST", "PUT", "PATCH", "OPTIONS"],
 
   allowedHeaders: [
     "Content-Type",
