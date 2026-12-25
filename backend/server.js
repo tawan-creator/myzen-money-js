@@ -1,4 +1,4 @@
-
+﻿
 "use strict";
 
 // ==========================================
@@ -31,6 +31,8 @@ const {
   getAuth
 } = require("firebase-admin/auth");
 
+const { createUserNotification } = require("./notification-helper");
+
 // ==========================================
 // CONFIGURATION
 // ==========================================
@@ -39,8 +41,6 @@ const app = express();
 const PORT = Number(process.env.PORT) || 3000;
 
 const ADMIN_EMAIL = "tharwaiphyol@gmail.com";
-
-const { createUserNotification } = require('./notification-helper');
 
 const ONLINE_THRESHOLD_MS = 90 * 1000;
 
@@ -1051,6 +1051,7 @@ app.post(
       );
 
       console.log(
+
         "WALLET TRANSFER SUCCESS:",
         result.transferId,
         "SENDER:",
@@ -1063,9 +1064,27 @@ app.post(
       );
 
       if (!result.alreadyProcessed) {
-        await createUserNotification({ db, FieldValue, uid: req.user.uid, title: "Wallet Transfer Sent", body: "You sent " + result.amount + " " + result.currency + " successfully.", type: "wallet_transfer_sent", referenceId: result.transferId });
-        await createUserNotification({ db, FieldValue, uid: recipientUid, title: "Wallet Transfer Received", body: "You received " + result.amount + " " + result.currency + ".", type: "wallet_transfer_received", referenceId: result.transferId });
+        await createUserNotification({
+          db,
+          FieldValue,
+          uid: req.user.uid,
+          title: "Wallet Transfer Sent",
+          body: `You sent ${result.amount} ${result.currency} successfully.`,
+          type: "wallet_transfer_sent",
+          referenceId: result.transferId
+        });
+
+        await createUserNotification({
+          db,
+          FieldValue,
+          uid: recipientUid,
+          title: "Wallet Transfer Received",
+          body: `You received ${result.amount} ${result.currency}.`,
+          type: "wallet_transfer_received",
+          referenceId: result.transferId
+        });
       }
+
 
       return res.json({
         success: true,
@@ -1178,8 +1197,23 @@ app.use(
 const createWithdrawRoutes = require('./withdraw-routes');
 app.use('/api', createWithdrawRoutes({ db, FieldValue, authMiddleware: requireAuth }));
 
-const createNotificationRoutes = require('./notification-routes');
-app.use('/api', createNotificationRoutes({ db, FieldValue, authMiddleware: requireAuth, requireAdmin }));
+// NOTIFICATION ROUTES
+const createNotificationRoutes = require("./notification-routes");
+
+app.use(
+  "/api",
+  createNotificationRoutes({
+    db,
+    FieldValue,
+    authMiddleware: requireAuth,
+    requireAdmin
+  })
+);
+
+// SETTINGS ROUTES
+const createSettingsRoutes = require('./settings-routes');
+
+app.use('/api', createSettingsRoutes({ db, requireAuth }));
 
 // USER TRANSACTION HISTORY
 // GET /api/history/my
@@ -1328,6 +1362,19 @@ app.get(
           direction: data.direction || "",
           amount: Number(data.amount || 0),
           currency: data.currency || "",
+          fee: Number(
+            data.cryptoFeeAudit?.feeAmount ??
+            data.btcPricing?.feeAmount ??
+            data.feeAmount ??
+            data.fee ??
+            0
+          ),
+          btcPricing: data.btcPricing || null,
+          cryptoFeeAudit:
+            data.cryptoFeeAudit || data.btcPricing || null,
+          cryptoCoin: data.cryptoCoin || "",
+          cryptoNetwork: data.cryptoNetwork || "",
+          cryptoAmount: Number(data.cryptoAmount || 0),
           sendAmount: Number(originalTransfer?.sendAmount ?? data.amount ?? 0),
           sendCurrency: originalTransfer?.sendCurrency || data.currency || "",
           receiveAmount: Number(originalTransfer?.receiveAmount || 0),
