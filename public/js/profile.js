@@ -1,8 +1,8 @@
-
 import { auth, db } from "./firebase.js";
 
 import {
-  onAuthStateChanged
+  onAuthStateChanged,
+  signOut
 } from "https://www.gstatic.com/firebasejs/11.10.0/firebase-auth.js";
 
 import {
@@ -11,6 +11,7 @@ import {
 } from "https://www.gstatic.com/firebasejs/11.10.0/firebase-firestore.js";
 
 const profileName = document.getElementById("profileName");
+const profileAvatar = document.querySelector(".profile-avatar");
 const profileEmail = document.getElementById("profileEmail");
 const profilePhone = document.getElementById("profilePhone");
 const profileCountry = document.getElementById("profileCountry");
@@ -19,6 +20,9 @@ const profileBalance = document.getElementById("profileBalance");
 const profileStatus = document.getElementById("profileStatus");
 const profileNrc = document.getElementById("profileNrc");
 const profileMessage = document.getElementById("profileMessage");
+const logoutBtn = document.getElementById("logoutBtn");
+
+let unsubscribeProfile = null;
 
 function normalizeCountry(country) {
   const value = String(country || "").trim().toLowerCase();
@@ -63,6 +67,11 @@ function formatBalance(balance, currency) {
 }
 
 onAuthStateChanged(auth, (user) => {
+  if (unsubscribeProfile) {
+    unsubscribeProfile();
+    unsubscribeProfile = null;
+  }
+
   if (!user) {
     window.location.href = "login.html";
     return;
@@ -70,7 +79,7 @@ onAuthStateChanged(auth, (user) => {
 
   const userRef = doc(db, "users", user.uid);
 
-  onSnapshot(
+  unsubscribeProfile = onSnapshot(
     userRef,
     (snapshot) => {
       if (!snapshot.exists()) {
@@ -84,6 +93,14 @@ onAuthStateChanged(auth, (user) => {
       const currency = getCurrency(country, data.currency);
 
       profileName.textContent = data.name || "-";
+
+      const avatarName = String(data.name || "").trim();
+      if (profileAvatar) {
+        profileAvatar.textContent = avatarName
+          ? Array.from(avatarName)[0].toLocaleUpperCase()
+          : "M";
+        profileAvatar.setAttribute("aria-label", avatarName || "MYZEN MONEY");
+      }
       profileEmail.textContent = data.email || user.email || "-";
       profilePhone.textContent = data.phone || "-";
 
@@ -96,7 +113,7 @@ onAuthStateChanged(auth, (user) => {
         formatBalance(data.balance, currency);
 
       profileStatus.textContent = data.status || "pending";
-      profileNrc.textContent = data.nrcDemo || "-";
+      profileNrc.textContent = data.nrc || data.nrcDemo || "Not added";
 
       if (!country) {
         profileMessage.textContent =
@@ -117,6 +134,36 @@ document.getElementById("depositPageBtn").addEventListener("click", () => {
   window.location.href = "deposit.html";
 });
 
-document.getElementById("dashboardBtn").addEventListener("click", () => {
+document.getElementById("dashboardBtn")?.addEventListener("click", () => {
   window.location.href = "dashboard.html";
+});
+
+logoutBtn.addEventListener("click", async () => {
+  const confirmed = window.confirm(
+    "Are you sure you want to logout?"
+  );
+
+  if (!confirmed) return;
+
+  logoutBtn.disabled = true;
+  logoutBtn.textContent = "Signing out...";
+  profileMessage.textContent = "";
+
+  try {
+    await signOut(auth);
+
+    if (unsubscribeProfile) {
+      unsubscribeProfile();
+      unsubscribeProfile = null;
+    }
+
+    window.location.replace("login.html");
+  } catch (error) {
+    console.error("Logout error:", error);
+    profileMessage.textContent =
+      "Unable to logout: " + error.message;
+
+    logoutBtn.disabled = false;
+    logoutBtn.textContent = "Logout";
+  }
 });

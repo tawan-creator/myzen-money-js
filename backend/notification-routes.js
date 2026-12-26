@@ -1,6 +1,7 @@
 "use strict";
 
 const express = require("express");
+const { sendUserPush } = require("./notification-helper");
 
 module.exports = function createNotificationRoutes({
   db,
@@ -212,6 +213,18 @@ router.post(
 
         await batch.commit();
         sentCount += userDocs.length;
+
+        await Promise.all(
+          userDocs.map(userDoc =>
+            sendUserPush({
+              db,
+              uid: userDoc.id,
+              title,
+              body,
+              url: "/"
+            })
+          )
+        );
       }
 
       return res.json({

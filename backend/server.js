@@ -1,4 +1,4 @@
-﻿
+
 "use strict";
 
 // ==========================================
@@ -1209,6 +1209,11 @@ app.use(
     requireAdmin
   })
 );
+
+// PUSH NOTIFICATION TOKEN ROUTES
+const createPushRoutes = require('./push-routes');
+
+app.use('/api', createPushRoutes({ db, FieldValue, authMiddleware: requireAuth }));
 
 // SETTINGS ROUTES
 const createSettingsRoutes = require('./settings-routes');

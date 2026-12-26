@@ -1,92 +1,440 @@
-
 <!DOCTYPE html>
 <html lang="en">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  
+
   <script>
     (() => {
       try {
         const saved = JSON.parse(localStorage.getItem("myzen_settings") || "{}");
-        const theme = saved.theme || localStorage.getItem("myzen_theme") || "light";
-        const valid = theme === "dark" ? "dark" : "light";
-        document.documentElement.dataset.theme = valid;
-        document.documentElement.style.colorScheme = valid;
+        document.documentElement.dataset.theme = "light";
+        document.documentElement.style.colorScheme = "light";
       } catch (error) {
         document.documentElement.dataset.theme = "light";
       }
     })();
   </script>
-<title>MYZEN MONEY - Profile</title>
+
+  <title>MYZEN MONEY - Profile</title>
+
+  <link rel="stylesheet" href="css/theme.css?v=20261127">
 
   <style>
     * { box-sizing: border-box; }
 
     body {
       margin: 0;
-      padding: 20px;
-      background: #f1f5fb;
+      min-height: 100vh;
+      padding: 24px 16px;
+      background: #eff9ff !important;
+      color: #18344c;
       font-family: Arial, sans-serif;
-      color: #172033;
     }
 
     .container {
-      max-width: 600px;
-      margin: 30px auto;
+      width: 100%;
+      max-width: 560px;
+      margin: 24px auto;
     }
 
     .card {
-      background: white;
-      padding: 24px;
-      border-radius: 15px;
-      box-shadow: 0 5px 20px rgba(0,0,0,.06);
+      background: #ffffff !important;
+      border: 1px solid #d8efff;
+      border-radius: 24px;
+      padding: 26px;
+      box-shadow: 0 12px 38px rgba(55, 145, 195, 0.12);
     }
 
-    h2 { margin-top: 0; }
+    .profile-header {
+      text-align: center;
+      padding: 12px 0 24px;
+    }
+
+    .profile-avatar {
+      width: 82px;
+      height: 82px;
+      margin: 0 auto 14px;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: linear-gradient(135deg, #8bd8ff, #43aee8);
+      color: #ffffff;
+      font-size: 34px;
+      font-weight: 800;
+      box-shadow: 0 7px 18px rgba(67, 174, 232, 0.25);
+    }
+
+    .brand-title {
+      margin: 0;
+      color: #188fc9;
+      font-size: 23px;
+      font-weight: 800;
+      letter-spacing: 1px;
+    }
+
+    .profile-subtitle {
+      margin: 8px 0 0;
+      color: #8298a9;
+      font-size: 13px;
+    }
+
+    .section-title {
+      margin: 20px 0 10px;
+      color: #188fc9;
+      font-size: 14px;
+      font-weight: 800;
+      letter-spacing: .5px;
+    }
 
     .profile-row {
-      padding: 14px 0;
-      border-bottom: 1px solid #e8edf5;
+      padding: 14px 15px;
+      margin-bottom: 9px;
+      border: 1px solid #e3f2fb;
+      border-radius: 13px;
+      background: #f8fcff;
     }
 
     .profile-label {
-      color: #667085;
-      font-size: 13px;
-      margin-bottom: 6px;
+      color: #7890a2;
+      font-size: 12px;
+      margin-bottom: 7px;
     }
 
     .profile-value {
-      font-size: 16px;
-      font-weight: bold;
+      color: #18344c;
+      font-size: 15px;
+      font-weight: 700;
       overflow-wrap: anywhere;
     }
 
-    button {
-      width: 100%;
-      padding: 13px;
-      margin-top: 18px;
-      border: 0;
-      border-radius: 9px;
-      background: #155eef;
-      color: white;
-      font-weight: bold;
-      cursor: pointer;
+    #profileBalance {
+      color: #078cc9;
+      font-size: 20px;
+    }
+
+    #profileStatus {
+      display: inline-block;
+      padding: 6px 12px;
+      border-radius: 20px;
+      background: #e5f5ff;
+      color: #087db5;
+      font-size: 13px;
     }
 
     .message {
-      margin-top: 15px;
-      color: #b42318;
+      margin-top: 14px;
+      color: #c24141;
+      font-size: 13px;
+      line-height: 1.5;
+      overflow-wrap: anywhere;
+    }
+
+    .action-button {
+      display: block;
+      width: 100%;
+      min-height: 48px;
+      margin-top: 12px;
+      padding: 13px 16px;
+      border: 0;
+      border-radius: 13px;
+      background: linear-gradient(135deg, #55c4f5, #269edc);
+      color: #ffffff;
+      font-size: 15px;
+      font-weight: 700;
+      cursor: pointer;
+      box-shadow: 0 5px 13px rgba(38, 158, 220, .16);
+    }
+
+    .action-button.secondary {
+      background: #e9f7ff;
+      color: #1689c1;
+      border: 1px solid #c7eaff;
+      box-shadow: none;
+    }
+
+    .logout-section {
+      margin-top: 24px;
+      padding-top: 19px;
+      border-top: 1px solid #e5f0f7;
+    }
+
+    .logout-title {
+      margin: 0 0 7px;
+      color: #b84b4b;
+      font-size: 14px;
+      font-weight: 800;
+    }
+
+    .logout-description {
+      margin: 0;
+      color: #8798a6;
+      font-size: 12px;
+      line-height: 1.5;
+    }
+
+    .logout-button {
+      display: block;
+      width: 100%;
+      min-height: 48px;
+      margin-top: 13px;
+      padding: 13px;
+      border: 1px solid #ffd5d5;
+      border-radius: 13px;
+      background: #eff6ff;
+      color: #c33f3f;
+      font-size: 15px;
+      font-weight: 800;
+      cursor: pointer;
+    }
+
+    button:disabled {
+      opacity: .6;
+      cursor: not-allowed;
+    }
+
+    @media (max-width: 480px) {
+      body { padding: 12px; }
+      .container { margin: 10px auto; }
+      .card { padding: 20px 16px; border-radius: 19px; }
+    }
+
+    /* Hide account name beside header/logout on Profile page only */
+    #headerName,
+    .headerName,
+    .header-name,
+    .user-name,
+    .userName,
+    [data-user-name] {
+      display: none !important;
     }
   </style>
-  <link rel="stylesheet" href="css/theme.css?v=20261127">
+  <style>
+    /* MYZEN MOBILE PROFILE REDESIGN */
+    body:has(#profileName) {
+      margin: 0 !important;
+      padding: 12px !important;
+      min-height: 100vh;
+      background: #f4f7fc !important;
+      color: #172b4d !important;
+      font-family: Arial, sans-serif !important;
+    }
+
+    body:has(#profileName) .container {
+      width: 100% !important;
+      max-width: 480px !important;
+      margin: 12px auto !important;
+    }
+
+    body:has(#profileName) .card {
+      width: 100%;
+      padding: 24px 20px !important;
+      border: 0 !important;
+      border-radius: 28px !important;
+      background: #ffffff !important;
+      box-shadow: 0 8px 30px rgba(0,0,0,.045) !important;
+    }
+
+    body:has(#profileName) .profile-header {
+      display: grid;
+      grid-template-columns: 76px minmax(0,1fr);
+      grid-template-rows: auto auto;
+      column-gap: 16px;
+      align-items: center;
+      text-align: left !important;
+      padding: 8px 0 25px !important;
+    }
+
+    body:has(#profileName) .profile-avatar {
+      grid-column: 1;
+      grid-row: 1 / 3;
+      width: 76px !important;
+      height: 76px !important;
+      margin: 0 !important;
+      border-radius: 50% !important;
+      background: #e8f0ff !important;
+      color: #2563eb !important;
+      font-size: 30px !important;
+      box-shadow: none !important;
+    }
+
+    body:has(#profileName) .brand-title {
+      align-self: end;
+      margin: 0 !important;
+      color: #172b4d !important;
+      font-size: 19px !important;
+      font-weight: 800 !important;
+      letter-spacing: 0 !important;
+    }
+
+    body:has(#profileName) .profile-subtitle {
+      align-self: start;
+      margin: 5px 0 0 !important;
+      color: #64748b !important;
+      font-size: 12px !important;
+    }
+
+    body:has(#profileName) .section-title {
+      margin: 18px 0 5px !important;
+      padding: 0 0 10px !important;
+      color: #2563eb !important;
+      font-size: 11px !important;
+      font-weight: 800 !important;
+      letter-spacing: 1px !important;
+      border-bottom: 1px solid #eeeeee;
+    }
+
+    body:has(#profileName) .profile-row {
+      display: flex !important;
+      justify-content: space-between !important;
+      align-items: center !important;
+      gap: 12px !important;
+      min-height: 55px;
+      margin: 0 !important;
+      padding: 13px 4px !important;
+      border: 0 !important;
+      border-bottom: 1px solid #e5edf8 !important;
+      border-radius: 0 !important;
+      background: #ffffff !important;
+    }
+
+    body:has(#profileName) .profile-label {
+      flex: 0 0 38%;
+      margin: 0 !important;
+      color: #777777 !important;
+      font-size: 13px !important;
+    }
+
+    body:has(#profileName) .profile-value {
+      flex: 1;
+      min-width: 0;
+      color: #172b4d !important;
+      font-size: 13px !important;
+      font-weight: 700 !important;
+      text-align: right;
+      overflow-wrap: anywhere;
+    }
+
+    body:has(#profileName) #profileBalance {
+      color: #2563eb !important;
+      font-size: 18px !important;
+    }
+
+    body:has(#profileName) #profileStatus {
+      padding: 6px 11px !important;
+      border-radius: 20px !important;
+      background: #eff6ff !important;
+      color: #2563eb !important;
+      font-size: 12px !important;
+    }
+
+    body:has(#profileName) .message {
+      margin: 14px 0 !important;
+      font-size: 12px !important;
+    }
+
+    body:has(#profileName) .action-button,
+    body:has(#profileName) .logout-button {
+      width: 100% !important;
+      min-height: 48px !important;
+      margin-top: 12px !important;
+      border-radius: 13px !important;
+      font-size: 14px !important;
+      font-weight: 700 !important;
+      box-shadow: none !important;
+    }
+
+    body:has(#profileName) .action-button {
+      background: #2563eb !important;
+      color: #ffffff !important;
+    }
+
+    body:has(#profileName) .action-button.secondary {
+      background: #eff6ff !important;
+      border: 1px solid #eeeeee !important;
+      color: #1746b5 !important;
+    }
+
+    body:has(#profileName) .logout-section {
+      margin-top: 20px !important;
+      padding-top: 17px !important;
+      border-top: 1px solid #eeeeee !important;
+    }
+
+    body:has(#profileName) .logout-title {
+      color: #2563eb !important;
+      font-size: 13px !important;
+    }
+
+    body:has(#profileName) .logout-description {
+      color: #64748b !important;
+      font-size: 12px !important;
+    }
+
+    body:has(#profileName) .logout-button {
+      background: #eff6ff !important;
+      border: 1px solid #bfdbfe !important;
+      color: #2563eb !important;
+    }
+
+    @media (max-width: 380px) {
+      body:has(#profileName) {
+        padding: 8px !important;
+      }
+
+      body:has(#profileName) .container {
+        margin: 5px auto !important;
+      }
+
+      body:has(#profileName) .card {
+        padding: 18px 14px !important;
+        border-radius: 23px !important;
+      }
+
+      body:has(#profileName) .profile-row {
+        gap: 8px !important;
+      }
+
+      body:has(#profileName) .profile-label {
+        flex-basis: 35%;
+        font-size: 12px !important;
+      }
+
+      body:has(#profileName) .profile-value {
+        font-size: 12px !important;
+      }
+    }
+
+    /* END MYZEN MOBILE PROFILE REDESIGN */
+  </style>
+  <link rel="stylesheet" href="css/mobile-bottom-nav.css?v=20261226">
+  <style>
+    body:has(#profileName) .profile-avatar {
+      display: flex !important;
+      align-items: center !important;
+      justify-content: center !important;
+      background: linear-gradient(135deg, #3478f6 0%, #1746b5 100%) !important;
+      color: #ffffff !important;
+      font-size: 32px !important;
+      font-weight: 800 !important;
+      border: 4px solid #e8f0ff !important;
+      box-shadow: 0 6px 18px rgba(37,99,235,.22) !important;
+    }
+  </style>
 </head>
 
 <body>
   <main class="container">
     <section class="card">
-      <h2>MYZEN MONEY</h2>
-      <h3>My Profile</h3>
+
+      <header class="profile-header">
+        <div class="profile-avatar">M</div>
+        <h1 class="brand-title">MYZEN MONEY</h1>
+        <p class="profile-subtitle">Your Personal Account</p>
+      </header>
+
+      <h2 class="section-title">PERSONAL INFORMATION</h2>
 
       <div class="profile-row">
         <div class="profile-label">Full Name</div>
@@ -109,12 +457,19 @@
       </div>
 
       <div class="profile-row">
+        <div class="profile-label">NRC / ID</div>
+        <div class="profile-value" id="profileNrc">-</div>
+      </div>
+
+      <h2 class="section-title">WALLET INFORMATION</h2>
+
+      <div class="profile-row">
         <div class="profile-label">Currency</div>
         <div class="profile-value" id="profileCurrency">-</div>
       </div>
 
       <div class="profile-row">
-        <div class="profile-label">Balance</div>
+        <div class="profile-label">Available Balance</div>
         <div class="profile-value" id="profileBalance">-</div>
       </div>
 
@@ -123,24 +478,40 @@
         <div class="profile-value" id="profileStatus">-</div>
       </div>
 
-      <div class="profile-row">
-        <div class="profile-label">NRC / ID</div>
-        <div class="profile-value" id="profileNrc">-</div>
-      </div>
+      <div id="profileMessage" class="message" aria-live="polite"></div>
 
-      <div id="profileMessage" class="message"></div>
-
-      <button type="button" id="depositPageBtn">
+      <button type="button" id="depositPageBtn" class="action-button">
         Go to Deposit
       </button>
 
-      <button type="button" id="dashboardBtn">
-        Back to Dashboard
-      </button>
+
+
+      <section id="pushSettings" style="margin-top:24px;padding:18px;border:1px solid #e5edf8;border-radius:14px;background:#f8fbff;">
+        <h3 style="margin:0 0 8px;color:#1746b5;">Push Notifications</h3>
+        <p id="pushStatus" style="font-size:13px;color:#64748b;margin:0 0 14px;">
+          Enable notifications to receive MYZEN MONEY updates on Android.
+        </p>
+        <button type="button" id="pushToggleBtn" class="action-button" style="width:100%;">
+          Enable Notifications
+        </button>
+      </section>
+
+      <section class="logout-section">
+        <h3 class="logout-title">Sign Out</h3>
+        <p class="logout-description">
+          Sign out securely from your MYZEN MONEY account on this device.
+        </p>
+        <button type="button" id="logoutBtn" class="logout-button">
+          Logout
+        </button>
+      </section>
+
     </section>
   </main>
 
-  <script type="module" src="js/profile.js?v=20261124"></script>
-<script src="js/language.js?v=20261127-global"></script>
+  <script type="module" src="js/profile.js?v=20261227-avatar1"></script>
+  <script type="module" src="js/push-notifications.js?v=20261226-1"></script>
+  <script src="js/language.js?v=20261127-global"></script>
+  <script src="js/mobile-bottom-nav.js?v=20261226"></script>
 </body>
 </html>
